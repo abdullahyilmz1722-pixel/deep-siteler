@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Çavuşbaşı İçecek Dünyası</title>
+<link rel="icon" href="img/isaret.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light;--navy:#13294B;--blue:#1F5288;--sky:#0A9FDB;--red:#E31E24;--red2:#C0151B;--ink:#101828;--mute:#5B6676;--line:#E3E8EF;--g1:#F3F6FA}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:100px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}button,input,select,textarea{font:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+h1,h2,h3,h4{font-family:Montserrat,Inter,sans-serif;letter-spacing:-.02em;line-height:1.12}
+img{display:block;max-width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,18px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 26px;border:1.5px solid var(--red);border-radius:6px;background:var(--red);color:#fff;font:700 14px Montserrat,sans-serif;letter-spacing:.01em;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+.btn:hover{background:var(--red2);border-color:var(--red2)}
+.btn.n{background:var(--navy);border-color:var(--navy)}.btn.n:hover{background:var(--blue);border-color:var(--blue)}
+.btn.o{background:transparent;color:var(--navy);border-color:var(--navy)}.btn.o:hover{background:var(--navy);color:#fff}
+.btn.w{background:#fff;color:var(--navy);border-color:#fff}.btn.w:hover{background:transparent;color:#fff}
+.btn.ow{background:transparent;color:#fff;border-color:rgba(255,255,255,.7)}.btn.ow:hover{background:#fff;color:var(--navy)}
+.top{background:var(--navy);color:#C8D3E3;font-size:13px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:6px 26px;justify-content:space-between;align-items:center;min-height:40px;padding-block:6px}
+.top a{color:#fff;text-decoration:none}@media(max-width:640px){.top .wrap>span:first-child,.top .wrap>span:last-child a:not(:last-child){display:none}}
+.top i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3DD68C;margin-right:8px;vertical-align:1px}
+header.hd{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hd .wrap{display:flex;align-items:center;gap:22px;min-height:86px}
+.logo img{height:54px;width:auto}
+nav.mn{display:flex;flex:1;justify-content:center;gap:2px}
+nav.mn>a,.dd>button{display:flex;align-items:center;gap:6px;height:86px;padding:0 14px;border:0;background:none;font:600 15px Montserrat,sans-serif;text-decoration:none;color:var(--navy);white-space:nowrap;position:relative}
+nav.mn>a::after,.dd>button::after{content:"";position:absolute;left:14px;right:14px;bottom:24px;height:2px;background:var(--red);transform:scaleX(0);transition:transform .25s}
+nav.mn>a:hover::after,nav.mn>a.on::after,.dd:hover>button::after{transform:scaleX(1)}
+.dd{position:relative}
+.sub{position:absolute;left:0;top:100%;min-width:240px;background:#fff;border:1px solid var(--line);border-top:2px solid var(--red);box-shadow:0 20px 50px rgba(19,41,75,.12);padding:8px;display:none}
+.dd:hover .sub,.dd.open .sub{display:block}
+.sub a{display:block;padding:11px 14px;text-decoration:none;font-size:14px;font-weight:600;color:var(--navy)}
+.sub a:hover{background:var(--g1)}
+.icons{display:flex;gap:10px;align-items:center}
+.ib{position:relative;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;color:var(--navy)}
+.ib:hover{border-color:var(--navy)}
+.ib .ct{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.burger{display:none}
+@media(max-width:1080px){nav.mn{display:none;position:absolute;left:0;right:0;top:100%;background:#fff;flex-direction:column;padding:8px max(4vw,18px) 18px;border-bottom:1px solid var(--line)}nav.mn.show{display:flex}nav.mn>a,.dd>button{height:50px;padding:0}nav.mn>a::after,.dd>button::after{display:none}.sub{position:static;box-shadow:none;border:0;padding:0 0 0 12px}.burger{display:flex}.hd .wrap{justify-content:space-between}.hidem{display:none!important}}
+@media(max-width:480px){.logo img{height:42px}}
+/* intro */
+#intro{position:fixed;inset:0;z-index:200;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,visibility .8s}
+#intro.gone{opacity:0;visibility:hidden}
+#intro img{width:min(440px,78vw);height:auto;opacity:0;transform:scale(.92);animation:pop 1.1s .15s forwards cubic-bezier(.2,.7,.2,1)}
+@keyframes pop{to{opacity:1;transform:none}}
+/* hero */
+.hero{position:relative;height:min(820px,calc(100vh - 126px));min-height:580px;color:#fff;overflow:hidden;background:var(--navy)}
+.hero .sl{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease}
+.hero .sl.on{opacity:1}
+.hero .sl img{width:100%;height:100%;object-fit:cover;transform:scale(1.02)}
+.hero .sl.on img{animation:kb 9s ease-out forwards}
+@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.14)}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,22,42,.86) 0%,rgba(10,22,42,.55) 48%,rgba(10,22,42,.08) 100%),linear-gradient(0deg,rgba(10,22,42,.55),transparent 40%)}
+.hero>.wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:center;padding-bottom:70px}
+.hero .tx{max-width:640px;opacity:0;transform:translateY(24px);transition:all 1.1s cubic-bezier(.2,.7,.2,1)}
+.hero.go .tx{opacity:1;transform:none}
+.kick{display:inline-flex;align-items:center;gap:10px;font:600 13px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#CFE3F6}
+.kick::before{content:"";width:34px;height:2px;background:var(--red)}
+.hero h1{font-size:clamp(40px,5.2vw,70px);font-weight:800;margin:20px 0;text-wrap:balance}
+.hero p{font-size:18px;color:#D9E3EF;max-width:520px;margin:0 0 32px}
+.hdots{position:absolute;z-index:3;left:0;right:0;bottom:112px}
+.hdots .wrap{display:flex;gap:10px;height:auto;padding-bottom:0}
+.hdots button{width:44px;height:44px;border:0;background:none;padding:0;display:flex;align-items:center}
+.hdots button span{display:block;width:100%;height:3px;background:rgba(255,255,255,.35);overflow:hidden}
+.hdots button.on span{background:#fff}
+.hinfo{position:absolute;z-index:3;left:0;right:0;bottom:0}
+.hinfo .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:auto;padding-bottom:0}
+.hinfo .c{display:flex;gap:14px;align-items:center;padding:20px 24px;background:rgba(255,255,255,.96);color:var(--navy);border-right:1px solid var(--line)}
+.hinfo .c:first-child{border-radius:10px 0 0 0}.hinfo .c:last-child{border-radius:0 10px 0 0;border-right:0;background:var(--red);color:#fff}
+.hinfo b{display:block;font:700 15px Montserrat,sans-serif}
+.hinfo small{font-size:13px;color:var(--mute)}.hinfo .c:last-child small{color:#FFD9DA}
+.hinfo svg{flex:none}
+@media(max-width:820px){.hero{height:auto;min-height:0}.hero>.wrap{padding-block:70px 40px}.hdots{position:relative;bottom:auto;padding-bottom:20px}.hinfo{position:relative}.hinfo .wrap{grid-template-columns:1fr;padding:0}.hinfo .c{border-radius:0!important;border-right:0;border-bottom:1px solid var(--line)}}
+/* sections */
+.band{padding:clamp(56px,7vw,104px) 0}
+.band.g{background:var(--g1)}
+.sh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:40px}
+.sh h2{font-size:clamp(28px,3.3vw,44px);margin:12px 0 0;max-width:700px;color:var(--navy);text-wrap:balance}
+.sh p{margin:12px 0 0;color:var(--mute);max-width:560px;font-size:17px}
+.lbl{font:700 13px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--red);display:flex;align-items:center;gap:10px}
+.lbl::before{content:"";width:26px;height:2px;background:var(--red)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{min-height:44px;padding:0 18px;border-radius:6px;border:1.5px solid var(--line);background:#fff;font:600 14px Montserrat,sans-serif;color:var(--navy)}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+.pc{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;transition:box-shadow .3s,transform .3s}
+.pc:hover{box-shadow:0 22px 50px rgba(19,41,75,.12);transform:translateY(-4px)}
+.pc .im{position:relative;aspect-ratio:1/1;background:var(--g1);overflow:hidden;display:block}
+.pc .im img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.pc:hover .im img{transform:scale(1.06)}
+.pc .cat{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.95);color:var(--navy);font:700 11px Montserrat,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:5px 10px;border-radius:4px}
+.pc .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:4px;flex:1}
+.pc h3{font-size:17px;margin:0;color:var(--navy)}
+.pc h3 a{text-decoration:none}
+.pc .meta{font-size:14px;color:var(--mute)}
+.pc .act{margin-top:auto;padding-top:14px}
+.pc .act .btn,.qty{width:100%}
+.qty{display:flex;align-items:center;justify-content:space-between;border:1.5px solid var(--navy);border-radius:6px;height:50px}
+.qty button{width:50px;height:46px;border:0;background:none;font-size:20px;color:var(--navy)}
+.qty span{font-weight:700;color:var(--navy)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;border-radius:14px;overflow:hidden;background:var(--navy);color:#fff}
+.split .ph{position:relative;min-height:440px}
+.split .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.split .tx{padding:clamp(30px,5vw,64px)}
+.split h2{font-size:clamp(28px,3.3vw,44px);margin:14px 0 16px}
+.split p{color:#C8D3E3;margin:0 0 26px}
+.steps3{display:grid;gap:16px;margin:0 0 30px;padding:0;list-style:none}
+.steps3 li{display:flex;gap:16px;align-items:flex-start}
+.steps3 b{flex:none;width:38px;height:38px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;font:800 15px Montserrat}
+.steps3 strong{display:block;font:700 16px Montserrat}
+.steps3 span{color:#C8D3E3;font-size:15px}
+@media(max-width:860px){.split{grid-template-columns:1fr}.split .ph{min-height:280px}}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+@media(max-width:860px){.why{grid-template-columns:1fr}}
+.wc{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.wc .v{aspect-ratio:16/10;overflow:hidden}.wc .v img{width:100%;height:100%;object-fit:cover;transition:transform .8s}
+.wc:hover .v img{transform:scale(1.05)}
+.wc .t{padding:24px 26px 26px}
+.wc h3{font-size:20px;margin:0 0 8px;color:var(--navy)}
+.wc p{margin:0 0 16px;color:var(--mute)}
+.more{font:700 14px Montserrat,sans-serif;text-decoration:none;color:var(--red);display:inline-flex;gap:8px;align-items:center}
+.more:hover{gap:12px}
+.hours{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+@media(max-width:860px){.hours{grid-template-columns:1fr}}
+.day{background:#fff;border:1px solid var(--line);border-radius:12px;padding:26px}
+.tl{position:relative;height:56px;border-radius:8px;overflow:hidden;display:flex;margin:18px 0 10px}
+.tl div{display:flex;align-items:center;justify-content:center;font:700 13px Montserrat,sans-serif;color:#fff;text-align:center;padding:0 6px}
+.tl .a{background:var(--blue)}.tl .b{background:var(--red)}
+.tlx{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.lg{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;font-size:14px}
+.lg span{display:flex;gap:8px;align-items:center}.lg i{width:14px;height:14px;border-radius:3px}
+.hcard{display:flex;gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+.hcard:last-child{border-bottom:0}
+.hcard .ic{flex:none;width:52px;height:52px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--g1)}
+.hcard h3{margin:0 0 4px;font-size:18px;color:var(--navy)}
+.hcard p{margin:0;color:var(--mute)}
+.ord{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.ord>div{padding:32px 28px;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.ord>div:last-child{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ord h3{font-size:21px;margin:0;color:inherit}
+.ord p{margin:0 0 14px;color:var(--mute)}.ord>div:last-child p{color:#C8D3E3}
+.ord .big{font:800 24px Montserrat;color:var(--navy)}.ord>div:last-child .big{color:#fff}
+.ord .btn{margin-top:auto;align-self:flex-start}
+@media(max-width:860px){.ord{grid-template-columns:1fr}}
+.igs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.igs a{position:relative;aspect-ratio:1/1;overflow:hidden;border-radius:8px;display:block}
+.igs img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.igs a:hover img{transform:scale(1.08)}
+@media(max-width:720px){.igs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.news{background:var(--g1)}
+.news .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:22px;padding-block:46px}
+.news h2{margin:0;font-size:clamp(22px,2.6vw,30px);color:var(--navy)}
+.news p{margin:6px 0 0;color:var(--mute)}
+.nf{display:flex;gap:10px;flex:0 1 500px;flex-wrap:wrap}.nf .inp{flex:1 1 240px}
+footer{background:#0C1A31;color:#A9B6C8;font-size:15px}
+footer .cols{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:40px;padding-block:70px 44px}
+@media(max-width:860px){footer .cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){footer .cols{grid-template-columns:1fr}}
+footer h4{color:#fff;margin:0 0 16px;font-size:15px}
+footer a{display:block;color:#A9B6C8;text-decoration:none;padding:5px 0}footer a:hover{color:#fff}
+.soc{display:flex;gap:10px;margin-top:20px}
+.soc a{width:44px;height:44px;border:1px solid #2A3A55;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0}
+.copy{border-top:1px solid #1C2B45;padding-block:22px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:13px}
+.copy a{display:inline;padding:0;margin-left:16px}
+/* inner */
+.pgh{position:relative;color:#fff;padding:80px 0 64px;overflow:hidden;background:var(--navy)}
+.pgh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35}
+.pgh .wrap{position:relative}
+.pgh h1{font-size:clamp(32px,4.2vw,54px);font-weight:800;margin:12px 0 0}
+.crumb{font-size:14px;color:#C8D3E3}.crumb a{text-decoration:none}
+.pd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+@media(max-width:860px){.pd{grid-template-columns:1fr;gap:28px}}
+.pd .big{aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:var(--g1)}
+.pd .big img{width:100%;height:100%;object-fit:cover}
+.pd h1{font-size:clamp(30px,3.4vw,42px);margin:10px 0 10px;color:var(--navy)}
+.price{font:800 22px Montserrat;color:var(--navy);margin:6px 0 18px}
+.price small{display:block;font:500 14px Inter;color:var(--mute)}
+.info2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:24px 0}
+.info2 div{background:var(--g1);border-radius:10px;padding:16px}
+.info2 b{display:block;font:700 15px Montserrat;color:var(--navy)}
+.info2 span{font-size:14px;color:var(--mute)}
+@media(max-width:480px){.info2{grid-template-columns:1fr}}
+.fbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:26px}
+label.f{display:flex;flex-direction:column;gap:7px;font-weight:600;font-size:14px}
+.inp{height:52px;border:1.5px solid #CDD5E0;border-radius:6px;padding:0 14px;font-size:16px;background:#fff;color:var(--ink);width:100%}
+textarea.inp{height:auto;padding:13px 14px;resize:vertical}
+.inp:focus{border-color:var(--navy);outline:0}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.fg .full{grid-column:1/-1}
+@media(max-width:560px){.fg{grid-template-columns:1fr}}
+.res{margin-top:16px;padding:16px 18px;background:var(--g1);border-left:3px solid var(--navy);border-radius:4px;display:none}.res.show{display:block}
+.cart{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start}
+@media(max-width:900px){.cart{grid-template-columns:1fr}}
+.ci{display:grid;grid-template-columns:90px minmax(0,1fr) 150px;gap:18px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.ci .th{width:90px;height:90px;border-radius:8px;overflow:hidden;background:var(--g1)}
+.ci .th img{width:100%;height:100%;object-fit:cover}
+.rm{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;min-height:32px;padding:0}
+@media(max-width:520px){.ci{grid-template-columns:72px minmax(0,1fr)}.ci .th{width:72px;height:72px}.ci .qty{grid-column:1/-1}}
+.sum{position:sticky;top:110px}
+.sum .ln{display:flex;justify-content:space-between;padding:9px 0;color:var(--mute)}
+.sum .tot{display:flex;justify-content:space-between;padding:16px 0 18px;border-top:1px solid var(--line);margin-top:8px;font:700 18px Montserrat;color:var(--navy)}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid #CDD5E0;border-radius:8px;padding:15px 16px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--navy);background:var(--g1)}
+.opt input{width:20px;height:20px;accent-color:#13294B;margin-top:2px;flex:none}
+.opt b{display:block;font:700 15px Montserrat;color:var(--navy)}
+.opt span{font-size:14px;color:var(--mute)}
+.err{color:#B3261E;font-size:14px;font-weight:600;min-height:20px}
+.stp{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:28px;font:600 14px Montserrat;color:var(--mute)}.stp .on{color:var(--navy)}
+.empty{text-align:center;padding:56px 16px;color:var(--mute)}
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+@media(max-width:860px){.about{grid-template-columns:1fr}}
+.about .ph{border-radius:12px;overflow:hidden;aspect-ratio:4/5}.about .ph img{width:100%;height:100%;object-fit:cover}
+table.spec{width:100%;border-collapse:collapse;font-size:15px;margin:22px 0}
+.spec td{border-bottom:1px solid var(--line);padding:13px 0;vertical-align:top}
+.spec td:first-child{color:var(--mute);width:40%}
+.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gal figure{margin:0;border-radius:10px;overflow:hidden;aspect-ratio:4/3;position:relative}
+.gal img{width:100%;height:100%;object-fit:cover}
+@media(max-width:720px){.gal{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.map{position:relative;aspect-ratio:4/3;background:#E7ECF2;overflow:hidden;display:block;border-radius:12px}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.drawer{position:fixed;inset:0;z-index:80;display:none}.drawer.show{display:block}
+.drawer .sc{position:absolute;inset:0;background:rgba(12,26,49,.5);border:0;width:100%}
+.drawer aside{position:absolute;right:0;top:0;bottom:0;width:min(420px,100%);background:#fff;display:flex;flex-direction:column;animation:sl .3s ease}
+@keyframes sl{from{transform:translateX(30px);opacity:0}}
+.drawer .h{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line)}
+.drawer .ls{flex:1;overflow:auto;padding:0 24px}
+.drawer .ft{padding:20px 24px;border-top:1px solid var(--line);display:grid;gap:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,150%);background:var(--navy);color:#fff;padding:15px 22px;border-radius:8px;font-weight:600;font-size:14px;z-index:90;transition:transform .35s;display:flex;gap:16px;align-items:center;visibility:hidden;max-width:92vw}
+.toast.show{transform:translate(-50%,0);visibility:visible}.toast a{color:#fff}
+.igfab{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;align-items:center;gap:10px;padding:0 18px 0 6px;height:54px;border-radius:999px;background:#fff;box-shadow:0 10px 30px rgba(19,41,75,.2);text-decoration:none;font-weight:700;font-size:14px;color:var(--navy)}
+.igfab i{width:42px;height:42px;border-radius:50%;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);display:flex;align-items:center;justify-content:center}
+@media(max-width:600px){.igfab{padding:0 6px}.igfab span{display:none}}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}.rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.rv,.hero .tx{opacity:1;transform:none}#intro img{opacity:1;transform:none}}
+
+/* sipariş sistemi */
+body.admon .news,body.admon .igfab{display:none}
+.fh{margin:0 0 16px;font-size:20px;color:var(--navy)}
+.mode2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@media(max-width:760px){.mode2{grid-template-columns:1fr}}
+.mcard{position:relative;display:flex;flex-direction:column;gap:10px;padding:30px 28px 28px;border-radius:14px;border:2px solid var(--line);background:#fff;text-decoration:none;color:var(--ink);transition:border-color .2s,box-shadow .2s,transform .2s}
+.mcard:hover{transform:translateY(-3px);box-shadow:0 22px 50px rgba(19,41,75,.12)}
+.mcard.t:hover{border-color:var(--red)}.mcard.g:hover{border-color:var(--blue)}
+.mcard h3{margin:4px 0 0;font-size:24px;color:var(--navy)}
+.mcard ul{margin:4px 0 6px;padding-left:20px;color:var(--mute);display:grid;gap:6px}
+.mcard .btn{margin-top:auto;align-self:flex-start}
+.mtag{position:absolute;top:0;right:24px;transform:translateY(-50%);font:800 12px Montserrat;letter-spacing:.08em;color:#fff;padding:6px 12px;border-radius:4px}
+.mcard.t .mtag{background:var(--red)}.mcard.g .mtag{background:var(--blue)}
+.mst{font-size:14px;padding:10px 12px;border-radius:8px;background:var(--g1)}
+.mst.no{background:#FDECEC;color:#B3261E}
+.rule{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:10px;margin-bottom:20px}
+.rule svg{flex:none;margin-top:2px}.rule b{display:block;font:700 16px Montserrat;color:var(--navy);margin-bottom:2px}.rule span{color:#3A4558;font-size:15px}
+.rule.t{background:#FDECEC;border-left:4px solid var(--red)}.rule.g{background:#E8F1FA;border-left:4px solid var(--blue)}
+.warn{padding:14px 16px;border-radius:8px;background:#FFF4E5;border-left:4px solid #E8A33D;color:#5C3B00;margin-bottom:18px}
+.warn a{font-weight:700}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.okic{width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 22px}.okic.t{background:var(--red)}.okic.g{background:var(--blue)}
+.codebox{margin:24px auto;display:inline-flex;flex-direction:column;gap:4px;padding:18px 34px;border-radius:12px;border:2px dashed}
+.codebox span{font-size:13px;font-weight:600;color:var(--mute)}.codebox b{font:800 40px Montserrat;letter-spacing:.06em}
+.codebox.t{border-color:var(--red)}.codebox.t b{color:var(--red)}.codebox.g{border-color:var(--blue)}.codebox.g b{color:var(--blue)}
+.pill{display:inline-block;font:700 12px Montserrat;padding:5px 10px;border-radius:999px;background:var(--g1);color:var(--navy)}
+.pill.t{background:#FDECEC;color:var(--red2)}.pill.g{background:#E8F1FA;color:var(--blue)}
+.tline{list-style:none;padding:0;margin:20px 0 0;display:flex;gap:6px;flex-wrap:wrap}
+.tline li{flex:1 1 110px;padding:10px;border-radius:8px;background:var(--g1);color:var(--mute);font:600 13px Montserrat;text-align:center}
+.tline li.on{background:var(--navy);color:#fff}
+.adm{background:var(--g1);padding:36px 0 70px;min-height:70vh}
+.ah{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:22px}
+.ah h1{margin:0;font-size:30px;color:var(--navy)}.ah p{margin:4px 0 0;color:var(--mute)}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+@media(max-width:860px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kp>div{background:#fff;border-radius:12px;padding:18px;border-top:4px solid}
+.kp .t{border-color:var(--red)}.kp .g{border-color:var(--blue)}
+.kp span{font-size:13px;color:var(--mute);font-weight:600}.kp b{display:block;font:800 30px Montserrat;color:var(--navy);margin:4px 0}.kp small{color:var(--mute)}
+.atabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.atabs button{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 20px;border-radius:10px;border:2px solid var(--line);background:#fff;font:700 15px Montserrat;color:var(--navy)}
+.atabs button.t.on{background:var(--red);border-color:var(--red);color:#fff}.atabs button.g.on{background:var(--blue);border-color:var(--blue);color:#fff}.atabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.afl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px}
+.seg button{min-height:40px;padding:0 14px;border:0;background:none;border-radius:6px;font:600 14px Montserrat;color:var(--navy)}.seg button.on{background:var(--navy);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:600 13px Montserrat;color:var(--navy);display:flex;gap:6px;align-items:center}
+.chips button i{font-style:normal;background:var(--g1);border-radius:999px;padding:1px 7px;font-size:12px}
+.chips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}.chips button.on i{background:rgba(255,255,255,.2)}
+.find{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;padding:18px}
+.drv{margin-bottom:14px;padding:18px;border-left:4px solid var(--red)}
+.olist{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.oc{background:#fff;border-radius:12px;padding:18px;border-left:5px solid;display:flex;flex-direction:column;gap:12px}
+.oc.t{border-color:var(--red)}.oc.g{border-color:var(--blue)}
+.oc.s-iptal,.oc.s-teslim,.oc.s-alindi{opacity:.62}
+.oc.hit{box-shadow:0 0 0 3px var(--sky)}
+.och{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.och b{font:800 18px Montserrat;color:var(--navy)}.och .when{margin-left:auto;font-size:13px;color:var(--mute);font-weight:600}
+.oc.s-yeni .st{background:#FFF4E5;color:#8A5300}.oc.s-hazir .st{background:#E7F7EE;color:#146C3A}
+.ocb{display:grid;gap:6px;font-size:14px}.ocb span{display:inline-block;min-width:74px;color:var(--mute);font-weight:600}
+.oca{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.oca .btn{min-height:44px;padding:0 16px;font-size:13px}
+.mahs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:8px}
+.mahs label{display:flex;gap:8px;align-items:center;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.mahs input{width:18px;height:18px;accent-color:#13294B}
+/* INSTAGRAM */
+#ig{display:none;position:fixed;inset:0;z-index:100;background:#1c1c1c;overflow:auto}
+body.igon #ig{display:flex;justify-content:center;align-items:flex-start}
+body.igon #site{display:none}
+.igside{position:fixed;left:24px;top:24px;color:#fff;max-width:270px;font-size:14px}
+.igside img{width:220px;background:#fff;border-radius:10px;padding:10px}
+.igside .btn{margin-top:14px}
+@media(max-width:1000px){.igside{display:none}}
+.ph1{width:min(430px,100%);height:100vh;height:100dvh;background:#fff;color:#000;font:14px/1.4 -apple-system,"Segoe UI",Roboto,Inter,sans-serif;position:relative;display:flex;flex-direction:column}
+@media(min-width:600px){.ph1{height:min(900px,calc(100vh - 40px));margin:20px 0;border-radius:36px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);border:10px solid #000}}
+.igsc{flex:1;overflow-y:auto;overflow-x:hidden}
+.igtop{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;flex-shrink:0;background:#fff}
+.igw{font-family:Pacifico,cursive;font-size:26px;line-height:1}
+.igtop .r{display:flex;gap:16px;align-items:center}
+.igb{border:0;background:none;padding:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:#000;position:relative}
+.igb .dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#ff3040}
+.av{border-radius:50%;background:#fff;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid #efefef}
+.av img{width:78%;height:78%;object-fit:contain}
+.stories{display:flex;gap:14px;padding:6px 12px 12px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #efefef}.stories::-webkit-scrollbar{display:none}
+.st{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:0;font-size:12px;color:#000}
+.ring{width:70px;height:70px;border-radius:50%;padding:3px;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);border:0}
+.ring.seen{background:#dbdbdb}
+.ring>div{width:100%;height:100%;border-radius:50%;border:3px solid #fff;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center}
+.ring>div img{width:100%;height:100%;object-fit:cover}
+.ring>div img.lg2{width:76%;height:76%;object-fit:contain}
+.post{border-bottom:1px solid #efefef;padding-bottom:10px}
+.poh{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.poh .nm{font-weight:600}.poh .sb{font-size:12px;color:#737373}
+.pimg{position:relative;width:100%;aspect-ratio:4/5;background:#eee;overflow:hidden}
+.pimg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pimg .ov{position:absolute;left:0;right:0;bottom:0;padding:70px 18px 18px;background:linear-gradient(transparent,rgba(10,22,42,.85));color:#fff;pointer-events:none}
+.pimg .ov b{display:block;font:800 26px/1.1 Montserrat,sans-serif}
+.pimg .ov span{font-size:13px;opacity:.9}
+.pimg .lgc{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;background:#fff;padding:5px;pointer-events:none}
+.pimg .lgc img{width:100%;height:100%;object-fit:contain}
+.ptag{position:absolute;z-index:2;background:rgba(0,0,0,.82);color:#fff;border:0;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.25;text-align:left;transform:translate(-50%,0);white-space:nowrap}
+.ptag::before{content:"";position:absolute;left:50%;top:-6px;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:rgba(0,0,0,.82)}
+.shopic{position:absolute;z-index:2;left:10px;top:10px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.7);border:0;display:flex;align-items:center;justify-content:center;color:#fff}
+.cta{display:flex;justify-content:space-between;align-items:center;padding:0 12px;height:44px;border:0;width:100%;background:#0095F6;color:#fff;font-weight:600;font-size:14px;text-decoration:none}
+.cta.g{background:#fff;color:#000;border-bottom:1px solid #efefef}
+.pact{display:flex;align-items:center;gap:4px;padding:4px 6px 0}.pact .sp{margin-left:auto}
+.ptx{padding:2px 12px;line-height:1.45}.ptx .mu,.mu{color:#737373}.hash{color:#00376b}
+.bnav{height:50px;border-top:1px solid #efefef;display:flex;justify-content:space-around;align-items:center;flex-shrink:0;background:#fff}
+.prof{padding:4px 14px 0}.prow{display:flex;align-items:center;gap:20px}
+.pst{flex:1;display:flex;justify-content:space-around;text-align:center}.pst b{display:block;font-size:17px}
+.pbtn{display:flex;gap:6px;padding:12px 14px 0}
+.pbtn>*{flex:1;height:34px;border-radius:8px;border:0;background:#efefef;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#000}
+.pbtn .bl{background:#0095F6;color:#fff}.pbtn .bl.fo{background:#efefef;color:#000}
+.hl{display:flex;gap:14px;padding:14px;overflow-x:auto;scrollbar-width:none}
+.hl button{flex:none;width:66px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#000}
+.hl .c{width:64px;height:64px;border-radius:50%;border:1px solid #dbdbdb;padding:3px}
+.hl .c div{width:100%;height:100%;border-radius:50%;overflow:hidden}.hl .c img{width:100%;height:100%;object-fit:cover}
+.ptabs{display:flex;border-top:1px solid #efefef}
+.ptabs button{flex:1;height:46px;border:0;background:none;border-top:1px solid transparent;margin-top:-1px;color:#737373;display:flex;align-items:center;justify-content:center}
+.ptabs button.on{border-top-color:#000;color:#000}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.pgrid button{position:relative;aspect-ratio:3/4;border:0;padding:0;overflow:hidden;background:#eee}
+.pgrid button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pgrid .ri{position:absolute;top:6px;right:6px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.shg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+.shg button{border:0;background:none;padding:0;text-align:left;color:#000}
+.shg .t{aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#f2f2f2}.shg .t img{width:100%;height:100%;object-fit:cover}
+.sheet{position:absolute;inset:0;z-index:5;display:none}.sheet.show{display:block}
+.sheet .sc{position:absolute;inset:0;background:rgba(0,0,0,.5);border:0;width:100%}
+.sheet .bx{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;max-height:88%;overflow:auto;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:40px;height:4px;border-radius:2px;background:#dbdbdb;margin:10px auto}
+.story{position:absolute;inset:0;z-index:8;background:#000;color:#fff;display:none}.story.show{display:block}
+.story>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.story .shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.5),transparent 25%,transparent 55%,rgba(0,0,0,.75))}
+.story .stx{position:absolute;left:22px;right:22px;top:110px;z-index:2}
+.story .stx b{display:block;font:800 36px/1.05 Montserrat,sans-serif}
+.story .stx span{display:block;margin-top:10px;font-size:16px;opacity:.92}
+.pbar{position:absolute;top:10px;left:8px;right:8px;display:flex;gap:4px;z-index:3}
+.pbar span{flex:1;height:2.5px;background:rgba(255,255,255,.35);border-radius:2px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:#fff}
+.sth{position:absolute;top:22px;left:10px;right:6px;display:flex;align-items:center;gap:8px;z-index:3;font-weight:600}
+.tapl,.tapr{position:absolute;top:70px;bottom:130px;width:35%;border:0;background:none;z-index:1}.tapl{left:0}.tapr{right:0}
+.link{position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:3;background:#fff;color:#111;border-radius:10px;padding:10px 16px;font-weight:700;display:flex;gap:8px;align-items:center;text-decoration:none;font-size:15px;white-space:nowrap}
+.dmw{display:flex;flex-direction:column;height:100%}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:78%;padding:9px 13px;border-radius:20px;font-size:14px;line-height:1.4;white-space:pre-line}
+.m.me{align-self:flex-end;background:#3797F0;color:#fff}.m.th{align-self:flex-start;background:#efefef}
+.lc{align-self:flex-start;border:1px solid #dbdbdb;border-radius:16px;overflow:hidden;width:240px;background:#fff;text-align:left;padding:0;color:#000;text-decoration:none;display:block}
+.lc .t{height:130px;overflow:hidden}.lc .t img{width:100%;height:100%;object-fit:cover}
+.dmin{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid #efefef}
+.dmin input{flex:1;height:44px;border-radius:22px;border:1px solid #dbdbdb;padding:0 16px;font-size:16px}
+.dmin button{border:0;background:none;color:#0095F6;font-weight:700;min-height:44px}
+.qr{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
+.qr button{border:1px solid #dbdbdb;background:#fff;border-radius:16px;padding:6px 12px;font-size:13px;min-height:34px;color:#000}
+.exs{margin:6px 12px 8px;display:flex;align-items:center;gap:8px;background:#efefef;border-radius:10px;height:40px;padding:0 12px;color:#737373}
+.exs input{border:0;background:none;outline:0;width:100%;font-size:16px}
+.demo{font-size:11px;color:#737373;text-align:center;padding:10px}
+</style>
+</head>
+<body>
+<div id="intro" aria-hidden="true"><img src="img/logo.png" alt=""></div>
+<div id="site">
+<div class="top"><div class="wrap">
+ <span><i></i>Mağaza 07.30–20.00 · Gel-Al 07.30–19.00 · Eve teslimat 19.00–20.00</span>
+ <span style="display:flex;gap:22px;flex-wrap:wrap"><a href="#takip">Sipariş Takibi</a><a href="#teslimat">Teslimat ve Gel-Al</a><a href="#iletisim">Telefon / WhatsApp: 0544 859 45 89</a></span>
+</div></div>
+<header class="hd"><div class="wrap">
+ <a class="logo" href="#anasayfa" aria-label="Çavuşbaşı İçecek Dünyası ana sayfa"><img src="img/logo.png" alt="Çavuşbaşı İçecek Dünyası"></a>
+ <nav class="mn" id="mn" aria-label="Ana menü">
+  <a href="#anasayfa" data-r="anasayfa">Ana Sayfa</a>
+  <a href="#kurumsal" data-r="kurumsal">Kurumsal</a>
+  <div class="dd" id="dd2"><button data-dd="dd2" aria-expanded="false">Ürünler</button><div class="sub" id="psub"></div></div>
+  <a href="#teslimat" data-r="teslimat">Teslimat ve Gel-Al</a>
+  <a href="#galeri" data-r="galeri">Galeri</a>
+  <a href="#instagram">Instagram</a>
+  <a href="#iletisim" data-r="iletisim">İletişim</a>
+ </nav>
+ <div class="icons">
+  <a class="btn hidem" href="#urunler" style="min-height:48px">Sipariş Ver</a>
+  <button class="ib" id="cartBtn" aria-label="Sepetim"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg><span class="ct" id="ct">0</span></button>
+  <button class="ib burger" id="bg" aria-label="Menüyü aç" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+ </div>
+</div></header>
+<main id="app"></main>
+<section class="news"><div class="wrap"><div><h2>E-Bülten Aboneliği</h2><p>Yeni ürünlerden ve duyurulardan haberdar olun.</p></div><form class="nf" id="nf"><input class="inp" type="email" required placeholder="E-posta adresiniz" aria-label="E-posta adresiniz"><button class="btn n">Abone Ol</button><div id="nfr" style="width:100%;font-size:14px;color:var(--mute)"></div></form></div></section>
+<footer><div class="wrap">
+ <div class="cols">
+  <div><a href="#anasayfa" style="padding:0;display:inline-block"><img src="img/logo.png" alt="Çavuşbaşı İçecek Dünyası" style="height:62px;width:auto;background:#fff;border-radius:10px;padding:8px 12px"></a><p style="margin:18px 0 0;max-width:300px"><a href="https://www.google.com/maps/dir/?api=1&destination=R%C3%BCzgarl%C4%B1bah%C3%A7e%2C%20Cumhuriyet%20Cd.%20No%3A124%2C%2034805%20Beykoz/%C4%B0stanbul" style="display:inline;padding:0;color:#fff">Rüzgarlıbahçe Mah., Cumhuriyet Cd. No:124, 34805 Beykoz / İstanbul</a></p><p style="margin:10px 0 0">Telefon / WhatsApp: <span style="color:#fff">0544 859 45 89</span></p>
+   <div class="soc"><a href="https://www.instagram.com/cavusbasiicecekdunyasi/" aria-label="Instagram"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff"/></svg></a><a href="https://wa.me/905448594589" aria-label="WhatsApp"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg></a><a href="https://www.facebook.com/profile.php?id=61596768257215" aria-label="Facebook"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg></a></div><p style="margin:12px 0 0">E-posta: <span style="color:#fff">cavusbasiicecekdunyasi@gmail.com</span></p></div>
+  <div><h4>Kurumsal</h4><a href="#kurumsal">Hakkımızda</a><a href="#teslimat">Teslimat ve Gel-Al</a><a href="#galeri">Galeri</a><a href="#iletisim">İletişim</a></div>
+  <div><h4>Ürünler</h4><div id="fp"></div></div>
+  <div><h4>Sipariş</h4><a href="#urunler">Online Sipariş</a><a href="#sepet">Sepetim</a><a href="#takip">Sipariş Takibi</a><a href="#yonetim">Yönetim Paneli</a><a href="https://wa.me/905448594589">WhatsApp Sipariş</a><a href="#teslimat">Ödeme: kapıda nakit veya kart</a></div>
+ </div>
+ <div class="copy"><span>© 2026 Çavuşbaşı İçecek Dünyası. Tüm hakları saklıdır.</span><span><a href="#kurumsal">KVKK Aydınlatma Metni</a><a href="#kurumsal">Çerez Politikası</a></span></div>
+</div></footer>
+<a class="igfab" href="#instagram"><i><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg></i><span>Instagram</span></a>
+<div class="drawer" id="drw"><button class="sc" data-x="1" aria-label="Kapat"></button><aside aria-label="Sepet"><div class="h"><h3 style="margin:0;font-size:20px;color:var(--navy)">Sepetim</h3><button class="ib" data-x="1" aria-label="Kapat">✕</button></div><div class="ls" id="drl"></div><div class="ft" id="drf"></div></aside></div>
+<div class="toast" id="toast" role="status"></div>
+</div>
+
+<div id="ig">
+ <div class="igside"><img src="img/logo.png" alt="Çavuşbaşı İçecek Dünyası"><p>Instagram hesabı görünümü. Gönderilere, hikâyelere, ürün etiketlerine ve mesajlara dokunarak gezin; ürünlerden siteye geçin.</p><a class="btn w" href="#anasayfa">← Web sitesine dön</a></div>
+ <div class="ph1" id="igp"></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PH='0544 859 45 89',WAN='0544 859 45 89',IGU='https://www.instagram.com/cavusbasiicecekdunyasi/',FBU='https://www.facebook.com/profile.php?id=61596768257215',MAIL='cavusbasiicecekdunyasi@gmail.com',WA='https://wa.me/905448594589',MAP='https://www.google.com/maps/dir/?api=1&destination=R%C3%BCzgarl%C4%B1bah%C3%A7e%2C%20Cumhuriyet%20Cd.%20No%3A124%2C%2034805%20Beykoz/%C4%B0stanbul',MAPQ='https://www.google.com/maps/search/?api=1&query=R%C3%BCzgarl%C4%B1bah%C3%A7e%2C%20Cumhuriyet%20Cd.%20No%3A124%2C%2034805%20Beykoz/%C4%B0stanbul';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const im=(n,a,x)=>`<img src="img/${n}.jpg" alt="${esc(a||'')}" loading="${x?'eager':'lazy'}">`;
+const ICO={
+ store:'<path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"/>',
+ truck:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
+ card:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+ wa:'<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/>',
+ cart:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/>'
+};
+const ic=(k,c,s)=>`<svg width="${s||26}" height="${s||26}" viewBox="0 0 24 24" fill="none" stroke="${c||'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+
+/* ---------- ürünler ---------- */
+const CATS=[['su','Su'],['maden','Maden Suyu'],['meyve','Meyve Suyu'],['gazli','Gazlı İçecek']];
+const P=[
+ {id:1,n:'Damacana Su',c:'su',i:'damacana-ust'},
+ {id:2,n:'Pet Şişe Su',c:'su',i:'pet-su'},
+ {id:3,n:'Büyük Boy Pet Su',c:'su',i:'pet-buyuk'},
+ {id:4,n:'Pet Su Kolisi',c:'su',i:'pet-kapak'},
+ {id:5,n:'Cam Şişe Su',c:'su',i:'cam-sise'},
+ {id:6,n:'Maden Suyu',c:'maden',i:'maden-suyu'},
+ {id:7,n:'Meyve Suyu',c:'meyve',i:'meyve-suyu'},
+ {id:8,n:'Gazlı İçecek',c:'gazli',i:'gazli-icecek'}
+];
+const cn=c=>(CATS.find(x=>x[0]===c)||[])[1]||'';
+const TBD='Belirlenmedi';
+let cart={};try{cart=JSON.parse(localStorage.getItem('cbsepet')||'{}')}catch(e){}
+const count=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+const items=()=>P.filter(p=>cart[p.id]).map(p=>({...p,q:cart[p.id]}));
+const save=()=>{try{localStorage.setItem('cbsepet',JSON.stringify(cart))}catch(e){};$('#ct').textContent=count();};
+function setQ(id,q){if(q<=0)delete cart[id];else cart[id]=q;save();refresh();}
+let tt;function toast(h){const t=$('#toast');t.innerHTML=h;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600);}
+const ctrl=p=>cart[p.id]?`<div class="qty"><button data-dec="${p.id}" aria-label="Azalt">−</button><span>${cart[p.id]} adet</span><button data-inc="${p.id}" aria-label="Arttır">+</button></div>`:`<button class="btn o" data-add="${p.id}">Sepete Ekle</button>`;
+const card=p=>`<article class="pc rv"><a class="im" href="#urun-${p.id}" aria-label="${esc(p.n)}">${im(p.i,p.n)}<span class="cat">${cn(p.c)}</span></a><div class="bd"><h3><a href="#urun-${p.id}">${esc(p.n)}</a></h3><div class="meta">Fiyat: ${TBD}</div><div class="act" data-row="${p.id}">${ctrl(p)}</div></div></article>`;
+
+/* ---------- ana sayfa ---------- */
+const SL=[['damacana-sira','Damacana sular'],['pet-kapak','Pet şişe sular'],['su-dokme','Bardağa dökülen su']];
+let ptab='hepsi';
+const plist=()=>ptab==='hepsi'?P:P.filter(p=>p.c===ptab);
+const home=()=>`
+<section class="hero" id="hero">${SL.map((s,i)=>`<div class="sl${i?'':' on'}">${im(s[0],s[1],1)}</div>`).join('')}
+<div class="wrap"><div class="tx"><span class="kick">Beykoz · Rüzgarlıbahçe</span><h1>Suyunuz ve içecekleriniz bir adım ötede.</h1><p>Damacanadan maden suyuna, meyve suyundan gazlı içeceklere; gün boyu gel-al, her akşam 19.00–20.00 arası kapınıza teslim.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="#urunler">Hemen Sipariş Ver</a><a class="btn ow" href="#teslimat">Teslimat Saatleri</a></div></div></div>
+<div class="hdots"><div class="wrap">${SL.map((s,i)=>`<button data-sl="${i}" class="${i?'':'on'}" aria-label="Görsel ${i+1}"><span></span></button>`).join('')}</div></div>
+<div class="hinfo"><div class="wrap"><div class="c">${ic('store','#1F5288',30)}<div><b>Gel-Al noktası</b><small>07.30–19.00 mağazadan teslim alın</small></div></div><div class="c">${ic('truck','#1F5288',30)}<div><b>Eve teslimat 19.00–20.00</b><small>Her akşam tek dağıtım turu</small></div></div><div class="c">${ic('card','#fff',30)}<div><b>Kapıda ödeme</b><small>Nakit veya kartla (POS)</small></div></div></div></div></section>
+<section class="band"><div class="wrap"><div class="sh rv"><div><span class="lbl">Ürünlerimiz</span><h2>Birbirinden farklı seçenekleriyle her zaman yanınızdayız.</h2></div><div class="tabs" id="ptabs">${[['hepsi','Tümü'],...CATS].map(([k,n])=>`<button data-pt="${k}" class="${ptab===k?'on':''}">${n}</button>`).join('')}</div></div>
+<div class="grid" id="pgrid">${plist().map(card).join('')}</div><div style="text-align:center;margin-top:36px"><a class="btn n" href="#urunler">Tüm Ürünler</a></div></div></section>
+<section class="band" style="padding-top:0"><div class="wrap"><div class="split rv"><div class="ph">${im('damacana-teslim','Teslimata hazır damacanalar')}</div><div class="tx"><span class="lbl" style="color:#FF8A8E">Nasıl çalışır?</span><h2>Siz seçin, biz hazırlayalım.</h2><p>Siparişinizi sitemizden, telefonla ya da WhatsApp'tan verin; size uygun teslim şeklini seçin.</p><ol class="steps3"><li><b>1</b><div><strong>Ürünlerinizi seçin</strong><span>Sepete ekleyin, siparişinizi gönderin.</span></div></li><li><b>2</b><div><strong>Gel-Al ya da akşam teslimat</strong><span>Mağazadan kendiniz alın veya 19.00–20.00 arası kapınıza gelsin.</span></div></li><li><b>3</b><div><strong>Teslimatta ödeyin</strong><span>Nakit ya da kartla (POS); online ödeme yok.</span></div></li></ol><a class="btn w" href="#urunler">Sipariş Ver</a></div></div></div></section>
+<section class="band g"><div class="wrap"><div class="sh rv"><div><span class="lbl">Neden Çavuşbaşı?</span><h2>Mahallenizin içecek noktası.</h2></div></div>
+<div class="why">${[['pet-kapak','Kapalı ve hijyenik ürünler','Tüm ürünler orijinal ambalajında, kapalı ve hijyenik olarak teslim edilir.','#urunler'],['meyve-suyu','Geniş içecek çeşidi','Su, maden suyu, meyve suyu ve gazlı içecekler tek adreste.','#urunler'],['kurye','Akşam kapınızda','Her akşam 19.00–20.00 arasında siparişleriniz adresinize getirilir.','#teslimat']].map(([i,h,p,a])=>`<div class="wc rv"><div class="v">${im(i,h)}</div><div class="t"><h3>${h}</h3><p>${p}</p><a class="more" href="${a}">Devamı <span>→</span></a></div></div>`).join('')}</div></div></section>
+<section class="band"><div class="wrap">${hoursBlock()}</div></section>
+<section class="band g"><div class="wrap"><div class="sh rv"><div><span class="lbl">Sipariş</span><h2>Siparişinizi dilediğiniz kanaldan verin.</h2></div></div>
+<div class="ord rv"><div>${ic('phone','#E31E24',32)}<h3>Telefon</h3><p>Sipariş ve bilgi için arayın.</p><span class="big">${PH}</span><a class="btn o" href="#iletisim">İletişim</a></div><div>${ic('wa','#E31E24',32)}<h3>WhatsApp</h3><p>Siparişinizi mesajla iletin, onaylayalım.</p><span class="big">${WAN}</span><a class="btn o" href="${WA}">WhatsApp'tan Yaz</a></div><div>${ic('cart','#fff',32)}<h3>Online Sipariş</h3><p>Ürünleri seçin, gel-al ya da akşam teslimatı belirleyin.</p><span class="big">Ödeme teslimatta</span><a class="btn" href="#urunler">Hemen Sipariş Ver</a></div></div></div></section>
+<section class="band"><div class="wrap"><div class="sh rv"><div><span class="lbl">Instagram</span><h2>Bizi Instagram'da takip edin.</h2></div><span style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn o" href="#instagram">Hesap Görünümü</a><a class="btn n" href="${IGU}">@cavusbasiicecekdunyasi</a></span></div><div class="igs rv">${['su-yuzeyi','maden-suyu','damacana-sira','meyve-suyu','cam-bardak','gazli-icecek'].map(i=>`<a href="#instagram" aria-label="Instagram gönderisi">${im(i,'Instagram gönderisi')}</a>`).join('')}</div></div></section>`;
+const hoursBlock=()=>`<div class="hours"><div class="rv"><span class="lbl">Teslimat ve Gel-Al</span><h2 style="font-size:clamp(28px,3.3vw,44px);margin:12px 0 10px;color:var(--navy)">Gün boyu gel-al, akşam kapıda.</h2><p style="color:var(--mute);font-size:17px;margin:0 0 10px">Eve teslimat için her akşam 19.00–20.00 arasında bir ekibimiz dağıtıma çıkar. Diğer tüm saatlerde mağazamız gel-al noktası olarak hizmet verir.</p>
+<div class="hcard">${'<div class="ic">'+ic('store','#1F5288')+'</div>'}<div><h3>Gel-Al</h3><p>Siparişinizi verin, seçtiğiniz saatte teslim kodunuzla mağazadan alın. Mağazada nakit veya kartla ödeyin.</p></div></div>
+<div class="hcard">${'<div class="ic">'+ic('truck','#E31E24')+'</div>'}<div><h3>Eve teslimat · 19.00–20.00</h3><p>Akşam dağıtım turunda siparişiniz adresinize getirilir. Aynı akşam için son sipariş saati ${SET.cutoff.replace(':','.')}; yalnızca hizmet verilen mahallelere. Kapıda nakit veya kartla (POS) ödeyin.</p></div></div></div>
+<div class="day rv"><b style="font:700 16px Montserrat;color:var(--navy)">Günlük hizmet planı</b><div class="tl"><div class="a" style="flex:11.5">Gel-Al · 07.30–19.00</div><div class="b" style="flex:2.2">Teslimat</div></div><div class="tlx"><span>07.30 açılış</span><span>19.00–20.00 · 20.00 kapanış</span></div><div class="lg"><span><i style="background:var(--blue)"></i>Gel-Al noktası</span><span><i style="background:var(--red)"></i>Eve teslimat</span></div>
+<table class="spec"><tr><td>Mağaza saatleri</td><td>${SET.open.replace(':','.')}–${SET.close.replace(':','.')}</td></tr><tr><td>Gel-Al</td><td>${SET.open.replace(':','.')}–19.00</td></tr><tr><td>Teslimat son sipariş</td><td>${SET.cutoff.replace(':','.')} (örnek)</td></tr><tr><td>Eve teslimat</td><td>Her akşam 19.00–20.00</td></tr><tr><td>Ödeme</td><td>Nakit veya kartla (POS), teslimatta</td></tr><tr><td>Adres</td><td><a href="${MAP}">Rüzgarlıbahçe, Cumhuriyet Cd. No:124, Beykoz</a></td></tr></table><a class="btn n" href="${MAP}">Yol Tarifi Al</a></div></div>`;
+const mapSvg=()=>`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="300" fill="#E7ECF2"/><path d="M0 0h120c-20 60 10 120-30 190S40 300 0 300z" fill="#C3D9EA"/><g stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"><path d="M110 300C180 220 230 160 400 120"/><path d="M200 0c10 80 40 160 30 300"/></g><g stroke="#fff" stroke-width="4" fill="none"><path d="M260 0v300M120 80h280M140 220h260M320 0l-40 300"/></g><g fill="#D7DEE7">${[[150,30,70,36],[280,30,60,36],[150,120,60,40],[300,150,80,40],[170,240,50,40],[300,236,70,46]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`).join('')}</g><g transform="translate(236 120)"><circle r="30" fill="#E31E24" opacity=".12"/><path d="M0-30a18 18 0 0 0-18 18c0 14 18 32 18 32s18-18 18-32a18 18 0 0 0-18-18z" fill="#E31E24"/><circle cy="-12" r="7" fill="#fff"/></g><rect x="136" y="160" width="200" height="40" rx="6" fill="#13294B"/><text x="236" y="185" text-anchor="middle" font-family="Montserrat" font-weight="700" font-size="13" fill="#fff">Çavuşbaşı İçecek Dünyası</text></svg>`;
+
+/* ---------- iç sayfalar ---------- */
+const head=(t,c,i)=>`<section class="pgh">${im(i||'su-yuzeyi','')}<div class="wrap"><div class="crumb"><a href="#anasayfa">Ana Sayfa</a> / ${c||t}</div><h1>${t}</h1></div></section>`;
+let fcat='hepsi';
+const shop=()=>`${head('Ürünler','Ürünler','pet-kapak')}<section class="band"><div class="wrap"><div class="sh"><div><span class="lbl">Ürün ailesi</span><h2>Tüm içecekler</h2><p>Fiyatlar belirlendiğinde ürün kartlarında görünecektir.</p></div><div class="tabs">${[['hepsi','Tümü'],...CATS].map(([k,n])=>`<button data-fc="${k}" class="${fcat===k?'on':''}">${n}</button>`).join('')}</div></div><div class="grid">${P.filter(p=>fcat==='hepsi'||p.c===fcat).map(card).join('')}</div></div></section>`;
+function detail(id){const p=P.find(x=>x.id===id);if(!p)return shop();return `${head(p.n,`<a href="#urunler">Ürünler</a> / ${esc(p.n)}`,'su-yuzeyi')}<section class="band"><div class="wrap pd"><div class="big">${im(p.i,p.n,1)}</div><div><span class="lbl">${cn(p.c)}</span><h1>${esc(p.n)}</h1><div class="price">Fiyat: ${TBD}<small>Fiyat bilgisi belirlendiğinde burada yer alacaktır.</small></div>
+<div data-row="${p.id}" style="max-width:380px">${ctrl(p)}</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px"><a class="btn" href="#odeme" data-buy="${p.id}">Sipariş Ver</a><a class="btn o" href="${WA}">WhatsApp'tan Sor</a></div>
+<div class="info2"><div><b>Gel-Al</b><span>07.30–19.00 mağazadan teslim alın.</span></div><div><b>Eve teslimat</b><span>Her akşam 19.00–20.00.</span></div><div><b>Ödeme</b><span>Teslimatta nakit veya kartla (POS).</span></div><div><b>Bölge</b><span>Beykoz ve çevresi.</span></div></div></div></div></section>
+<section class="band g"><div class="wrap"><div class="sh"><h2>Diğer ürünler</h2></div><div class="grid">${P.filter(x=>x.id!==id).slice(0,4).map(card).join('')}</div></div></section>`;}
+const rows=(L,sm)=>L.map(i=>`<div class="ci"${sm?' style="grid-template-columns:64px minmax(0,1fr) 124px"':''}><a class="th" href="#urun-${i.id}" aria-label="${esc(i.n)}"${sm?' style="width:64px;height:64px"':''}>${im(i.i,i.n)}</a><div><div style="font-weight:700;color:var(--navy)">${esc(i.n)}</div><div style="color:var(--mute);font-size:14px">Fiyat: ${TBD}</div>${sm?'':`<button class="rm" data-rm="${i.id}">Kaldır</button>`}</div><div class="qty"${sm?' style="height:42px"':''}><button data-dec="${i.id}" aria-label="Azalt"${sm?' style="width:38px;height:40px"':''}>−</button><span>${i.q}</span><button data-inc="${i.id}" aria-label="Arttır"${sm?' style="width:38px;height:40px"':''}>+</button></div></div>`).join('');
+const sumBox=b=>`<div class="fbox sum"><h3 style="margin:0 0 10px;font-size:20px;color:var(--navy)">Sipariş özeti</h3><div class="ln"><span>Toplam ürün</span><span>${count()} adet</span></div><div class="ln"><span>Tutar</span><span>${TBD}</span></div><div class="ln"><span>Ödeme</span><span>Teslimatta</span></div><div class="tot"><span>Toplam</span><span>${TBD}</span></div><p style="font-size:13px;color:var(--mute);margin:0 0 16px">Online ödeme yoktur. Ödemenizi teslimatta nakit veya kartla (POS) yaparsınız.</p>${b}</div>`;
+function cartPage(){const L=items();return `${head('Sepetim','Sepet','damacana-sira')}<section class="band"><div class="wrap">${!L.length?`<div class="empty"><p style="font-size:18px">Sepetiniz boş.</p><a class="btn" href="#urunler">Ürünleri İncele</a></div>`:`<div class="stp"><span class="on">1. Sepet</span><span>2. Teslim şekli ve bilgiler</span><span>3. Onay</span></div><div class="cart"><div>${rows(L)}</div>${sumBox(`<a class="btn" style="width:100%" href="#odeme">Devam Et</a><a class="btn o" style="width:100%;margin-top:10px" href="#urunler">Ürünlere Dön</a>`)}</div>`}</div></section>`;}
+/* ================= SİPARİŞ SİSTEMİ: EVE TESLİMAT ve GEL-AL ================= */
+const ALL_MAH=['Rüzgarlıbahçe','Çavuşbaşı','Kavacık','Acarlar','Göztepe','Gümüşsuyu','Soğuksu','Yavuz Selim','Çiğdem','Tokatköy','Paşabahçe','Beykoz Merkez','Çubuklu','Kanlıca','Anadoluhisarı','Polonezköy','Riva'];
+const DEF={cutoff:'18:00',cap:15,minQty:1,open:'07:30',close:'20:00',prep:15,hold:24,closedToday:'',mah:['Rüzgarlıbahçe','Çavuşbaşı','Kavacık','Acarlar','Göztepe','Gümüşsuyu']};
+const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const sv2=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let SET={...DEF,...ld('cbayar',{})};
+let ORD=ld('cbsiparis',null);
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const addDay=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+const dayLbl=s=>{const t=ds(new Date()),y=ds(addDay(new Date(),1));return s===t?'Bugün':s===y?'Yarın':s.split('-').reverse().join('.');};
+const toMin=s=>{const[a,b]=s.split(':').map(Number);return a*60+b;};
+const fromMin=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const saveOrd=()=>sv2('cbsiparis',ORD);
+if(!ORD){const t=ds(new Date());ORD=[
+ {code:'T-4821',type:'T',ad:'Ayşe K.',tel:'0532 000 00 01',mah:'Rüzgarlıbahçe',adr:'Cumhuriyet Cd. No:40 D:3',tarif:'Eczanenin üstü',day:t,slot:'19.00–20.00',items:[{id:1,q:2}],od:'Nakit',status:'onay',ts:Date.now()-5e6,demo:1},
+ {code:'T-4822',type:'T',ad:'Mehmet D.',tel:'0532 000 00 02',mah:'Kavacık',adr:'Orhan Veli Sk. No:5 D:8',tarif:'',day:t,slot:'19.00–20.00',items:[{id:1,q:1},{id:6,q:6}],od:'Kart (POS)',status:'yeni',ts:Date.now()-3e6,demo:1},
+ {code:'T-4823',type:'T',ad:'Elif S.',tel:'0532 000 00 03',mah:'Rüzgarlıbahçe',adr:'Gül Sk. No:12 D:1',tarif:'Bahçe kapısı',day:t,slot:'19.00–20.00',items:[{id:4,q:1}],od:'Nakit',status:'yeni',ts:Date.now()-2e6,demo:1},
+ {code:'G-3105',type:'G',ad:'Can T.',tel:'0532 000 00 04',day:t,slot:'14:30',items:[{id:2,q:6},{id:8,q:4}],od:'Kart (POS)',status:'hazir',ts:Date.now()-4e6,demo:1},
+ {code:'G-3106',type:'G',ad:'Zeynep A.',tel:'0532 000 00 05',day:t,slot:'16:00',items:[{id:1,q:1}],od:'Nakit',status:'yeni',ts:Date.now()-1e6,demo:1}
+];saveOrd();}
+const ST={T:[['yeni','Yeni'],['onay','Onaylandı'],['yolda','Yolda'],['teslim','Teslim edildi'],['iptal','İptal']],G:[['yeni','Yeni'],['hazirlaniyor','Hazırlanıyor'],['hazir','Hazır'],['alindi','Teslim alındı'],['iptal','Gelmedi / İptal']]};
+const NEXT={T:{yeni:['onay','Onayla'],onay:['yolda','Yola çıkar'],yolda:['teslim','Teslim edildi']},G:{yeni:['hazirlaniyor','Hazırlamaya başla'],hazirlaniyor:['hazir','Hazır, haber ver'],hazir:['alindi','Teslim alındı']}};
+const stName=(t,s)=>(ST[t].find(x=>x[0]===s)||[,s])[1];
+const active=o=>!['iptal','teslim','alindi'].includes(o.status);
+const tCount=d=>ORD.filter(o=>o.type==='T'&&o.day===d&&o.status!=='iptal').length;
+function dlvDays(){const now=new Date(),t=ds(now),y=ds(addDay(now,1)),out=[],why=[];
+ if(SET.closedToday===t)why.push('Bugün eve teslimat yapılmıyor.');
+ else if(toMin(hm(now))>=toMin(SET.cutoff))why.push(`Bugünkü dağıtım için son sipariş saati (${SET.cutoff.replace(':','.')}) geçti.`);
+ else if(tCount(t)>=SET.cap)why.push('Bugünkü dağıtım kontenjanı doldu.');
+ else out.push({d:t,l:'Bugün 19.00–20.00',left:SET.cap-tCount(t)});
+ if(tCount(y)<SET.cap)out.push({d:y,l:'Yarın 19.00–20.00',left:SET.cap-tCount(y)});else why.push('Yarınki dağıtım kontenjanı da doldu.');
+ return {out,why};}
+function pickSlots(){const now=new Date(),o=toMin(SET.open),c=Math.min(toMin(SET.close),19*60);let start=Math.ceil((toMin(hm(now))+SET.prep)/30)*30;const S=[];
+ for(let m=Math.max(o,start);m<=c-30;m+=30)S.push({d:ds(now),t:fromMin(m),l:'Bugün '+fromMin(m).replace(':','.')});
+ if(S.length<2)for(let m=o;m<=c-30&&S.length<8;m+=30)S.push({d:ds(addDay(now,1)),t:fromMin(m),l:'Yarın '+fromMin(m).replace(':','.')});
+ return S.slice(0,16);}
+const odT=x=>x==='Nakit'?'nakit':'kartla (POS)';
+const itemsTxt=L=>L.map(i=>{const p=pn(i.id);return `${i.q} × ${p?p.n:'Ürün'}`}).join(', ');
+
+/* ---- teslim şekli seçimi ---- */
+function chooser(){if(!count())return cartPage();const dd=dlvDays();return `${head('Teslim Şeklini Seçin','Sipariş','damacana-teslim')}<section class="band"><div class="wrap"><div class="stp"><span class="on">1. Sepet</span><span class="on">2. Teslim şekli</span><span>3. Bilgiler</span><span>4. Onay</span></div>
+<div class="mode2">
+<a class="mcard t" href="#odeme-teslimat"><span class="mtag">EVE TESLİMAT</span>${ic('truck','#E31E24',40)}<h3>Kapıma gelsin</h3><ul><li>Sadece her akşam <b>19.00–20.00</b> arası</li><li>Aynı akşam için son sipariş: <b>${SET.cutoff.replace(':','.')}</b></li><li>Yalnızca hizmet verdiğimiz mahallelere</li><li>Kapıda nakit veya kartla (POS)</li></ul><div class="mst ${dd.out.length?'ok':'no'}">${dd.out.length?`İlk uygun teslimat: <b>${dd.out[0].l}</b>`:'Şu an teslimat alınamıyor'}</div><span class="btn">Eve teslimat ile devam et</span></a>
+<a class="mcard g" href="#odeme-gelal"><span class="mtag">GEL-AL</span>${ic('store','#1F5288',40)}<h3>Mağazadan kendim alırım</h3><ul><li>Her gün ${SET.open.replace(':','.')}–19.00 arası mağazadan</li><li>Siparişiniz yaklaşık <b>${SET.prep} dk</b>'da hazır</li><li>Size verilen <b>teslim kodu</b> ile alırsınız</li><li>Mağazada nakit veya kartla</li></ul><div class="mst ok">İlk uygun saat: <b>${(pickSlots()[0]||{l:'-'}).l}</b></div><span class="btn n">Gel-Al ile devam et</span></a>
+</div><p style="font-size:13px;color:var(--mute);margin-top:18px">Saatler ve kurallar örnektir; yönetim panelinden değiştirilebilir.</p></div></section>`;}
+
+/* ---- eve teslimat formu ---- */
+function formT(){if(!count())return cartPage();const dd=dlvDays();const tooFew=count()<SET.minQty;return `${head('Eve Teslimat','Sipariş / Eve teslimat','damacana-teslim')}<section class="band"><div class="wrap"><div class="stp"><span class="on">1. Sepet</span><span class="on">2. Teslim şekli</span><span class="on">3. Bilgiler</span><span>4. Onay</span></div>
+<div class="rule t">${ic('truck','#E31E24',24)}<div><b>Eve teslimat kuralları</b><span>Teslimat yalnızca 19.00–20.00 arasında yapılır. Aynı akşam için son sipariş saati ${SET.cutoff.replace(':','.')}'dir; sonrasında verilen siparişler ertesi akşama planlanır. Sipariş saati geçtikten sonra değişiklik ve iptal yapılamaz.</span></div></div>
+${dd.why.length?`<div class="warn">${dd.why.join(' ')}</div>`:''}${tooFew?`<div class="warn">Eve teslimat için en az ${SET.minQty} adet ürün gereklidir. <a href="#urunler">Ürün ekleyin</a> ya da <a href="#odeme-gelal">Gel-Al</a> seçin.</div>`:''}
+${!dd.out.length?`<div class="fbox" style="text-align:center"><p>Şu an eve teslimat siparişi alınamıyor.</p><a class="btn n" href="#odeme-gelal">Gel-Al ile devam et</a></div>`:`<form class="cart" id="fT" novalidate><div style="display:grid;gap:22px">
+<div class="fbox"><h3 class="fh">Teslimat günü</h3><div style="display:grid;gap:10px">${dd.out.map((x,i)=>`<label class="opt"><input type="radio" name="day" value="${x.d}" ${i?'':'checked'}><div><b>${x.l}</b><span>Kalan kontenjan: ${x.left}</span></div></label>`).join('')}</div></div>
+<div class="fbox"><h3 class="fh">Teslimat adresi</h3><div class="fg"><label class="f">Ad Soyad<input class="inp" name="ad" autocomplete="name"></label><label class="f">Telefon<input class="inp" name="tel" type="tel" placeholder="05XX XXX XX XX" autocomplete="tel"></label>
+<label class="f full">Mahalle<select class="inp" name="mah"><option value="">Mahallenizi seçin</option>${SET.mah.map(m=>`<option>${m}</option>`).join('')}<option value="__yok">Mahallem listede yok</option></select></label>
+<div class="full warn" id="mahw" style="display:none">Bu mahalleye eve teslimat yapamıyoruz. Siparişinizi <a href="#odeme-gelal">Gel-Al</a> ile verebilirsiniz.</div>
+<label class="f full">Cadde / Sokak<input class="inp" name="sk" placeholder="Örn. Cumhuriyet Cd."></label><label class="f">Bina no<input class="inp" name="no" inputmode="numeric"></label><label class="f">Daire / Kat<input class="inp" name="da" placeholder="Örn. D:5 K:2"></label>
+<label class="f full">Adres tarifi (isteğe bağlı)<input class="inp" name="tarif" placeholder="Örn. eczanenin üstü"></label></div></div>
+<div class="fbox"><h3 class="fh">Ödeme (teslimatta)</h3><div style="display:grid;gap:10px"><label class="opt"><input type="radio" name="od" value="Nakit"><div><b>Kapıda nakit</b></div></label><label class="opt"><input type="radio" name="od" value="Kart (POS)"><div><b>Kapıda kartla (POS cihazı)</b><span>Görevlimiz POS cihazını yanında getirir.</span></div></label></div></div>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><input type="checkbox" name="ok" style="width:20px;height:20px;accent-color:#13294B;flex:none"> Teslimatın 19.00–20.00 arasında yapılacağını, sipariş saati geçtikten sonra değişiklik ve iptal yapılamayacağını kabul ediyorum. KVKK metnini okudum.</label><div class="err" id="eT" role="alert"></div></div>${sumBox(`<button class="btn" style="width:100%" ${tooFew?'disabled':''}>Teslimat Siparişini Gönder</button><a class="btn o" style="width:100%;margin-top:10px" href="#odeme">← Teslim şeklini değiştir</a>`)}</form>`}</div></section>`;}
+
+/* ---- gel-al formu ---- */
+function formG(){if(!count())return cartPage();const S=pickSlots();return `${head('Gel-Al','Sipariş / Gel-Al','pet-kapak')}<section class="band"><div class="wrap"><div class="stp"><span class="on">1. Sepet</span><span class="on">2. Teslim şekli</span><span class="on">3. Bilgiler</span><span>4. Onay</span></div>
+<div class="rule g">${ic('store','#1F5288',24)}<div><b>Gel-Al kuralları</b><span>Seçtiğiniz saatte siparişiniz hazır olur. Mağazada size verilen teslim kodunu gösterirsiniz. Hazır olan siparişler ${SET.hold} saat bekletilir; alınmayan siparişler iptal edilir.</span></div></div>
+<form class="cart" id="fG" novalidate><div style="display:grid;gap:22px">
+<div class="fbox"><h3 class="fh">Teslim alma saati</h3><select class="inp" name="slot"><option value="">Saat seçin</option>${S.map(x=>`<option value="${x.d}|${x.t}">${x.l}</option>`).join('')}</select><p style="font-size:13px;color:var(--mute);margin:10px 0 0">Gel-Al saatleri: ${SET.open.replace(':','.')}–19.00 (19.00–20.00 arası eve teslimat yapılır) · Hazırlık süresi ~${SET.prep} dk</p></div>
+<div class="fbox"><h3 class="fh">İletişim bilgileri</h3><div class="fg"><label class="f">Ad Soyad<input class="inp" name="ad" autocomplete="name"></label><label class="f">Telefon<input class="inp" name="tel" type="tel" placeholder="05XX XXX XX XX" autocomplete="tel"></label></div></div>
+<div class="fbox"><h3 class="fh">Ödeme (mağazada)</h3><div style="display:grid;gap:10px"><label class="opt"><input type="radio" name="od" value="Nakit"><div><b>Mağazada nakit</b></div></label><label class="opt"><input type="radio" name="od" value="Kart (POS)"><div><b>Mağazada kartla</b></div></label></div></div>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><input type="checkbox" name="ok" style="width:20px;height:20px;accent-color:#13294B;flex:none"> Siparişimi seçtiğim saatte teslim kodumla alacağımı, ${SET.hold} saat içinde alınmayan siparişlerin iptal edileceğini kabul ediyorum. KVKK metnini okudum.</label><div class="err" id="eG" role="alert"></div></div>${sumBox(`<button class="btn n" style="width:100%">Gel-Al Siparişini Gönder</button><a class="btn o" style="width:100%;margin-top:10px" href="#odeme">← Teslim şeklini değiştir</a>`)}</form></div></section>`;}
+
+let last=null;
+const done=()=>{if(!last)return home();const o=last,T=o.type==='T';return `<section class="band"><div class="wrap" style="max-width:680px;text-align:center"><div class="okic ${T?'t':'g'}">${ic(T?'truck':'store','#fff',40)}</div><h1 style="font-size:clamp(30px,4vw,42px);margin:0 0 8px;color:var(--navy)">Siparişiniz alındı.</h1><p style="color:var(--mute);font-size:17px;margin:0">${T?'Eve teslimat':'Gel-Al'} siparişi · ${esc(o.ad)}</p>
+<div class="codebox ${T?'t':'g'}"><span>${T?'Sipariş kodunuz':'Teslim kodunuz'}</span><b>${o.code}</b></div>
+<div class="fbox" style="text-align:left">${T?`<p style="margin:0 0 6px"><b>Teslimat:</b> ${dayLbl(o.day)} 19.00–20.00</p><p style="margin:0 0 6px"><b>Adres:</b> ${esc(o.mah)}, ${esc(o.adr)}</p>`:`<p style="margin:0 0 6px"><b>Teslim alma:</b> ${dayLbl(o.day)} ${o.slot.replace(':','.')} · mağazamızdan</p><p style="margin:0 0 6px"><b>Adres:</b> Rüzgarlıbahçe, Cumhuriyet Cd. No:124, Beykoz</p>`}<p style="margin:0 0 6px"><b>Ürünler:</b> ${esc(itemsTxt(o.items))}</p><p style="margin:0"><b>Ödeme:</b> ${T?'Kapıda':'Mağazada'} ${esc(odT(o.od))}</p></div>
+<p style="color:var(--mute);font-size:15px">${T?'Siparişiniz onaylandığında size haber verilir. Değişiklik için sipariş saatinden önce '+PH+' numarasını arayın.':'Mağazaya geldiğinizde bu kodu kasada gösterin. Siparişiniz hazır olduğunda size haber verilir.'}</p>
+<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn n" href="#takip">Siparişimi Takip Et</a><a class="btn o" href="#anasayfa">Ana Sayfa</a></div><p style="font-size:13px;color:var(--mute);margin-top:18px">Örnek çalışma: siparişler bu cihazda saklanır.</p></div></section>`;};
+
+/* ---- sipariş takibi ---- */
+let trk=null;
+const track=()=>`${head('Sipariş Takibi','Sipariş takibi','su-yuzeyi')}<section class="band"><div class="wrap" style="max-width:720px"><form class="fbox" id="fTr"><h3 class="fh">Siparişinizi sorgulayın</h3><div class="fg"><label class="f">Sipariş / teslim kodu<input class="inp" name="code" placeholder="Örn. T-4821 veya G-3105" style="text-transform:uppercase"></label><label class="f">Telefon<input class="inp" name="tel" type="tel" placeholder="05XX XXX XX XX"></label></div><button class="btn n" style="margin-top:16px">Sorgula</button><div class="err" id="eTr"></div></form>${trk?trackCard(trk):''}</div></section>`;
+function trackCard(o){const steps=ST[o.type].filter(s=>s[0]!=='iptal');const idx=steps.findIndex(s=>s[0]===o.status);return `<div class="fbox" style="margin-top:20px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b style="font:800 20px Montserrat;color:var(--navy)">${o.code}</b><span class="pill ${o.type==='T'?'t':'g'}">${o.type==='T'?'Eve teslimat':'Gel-Al'}</span></div>${o.status==='iptal'?`<div class="warn" style="margin-top:14px">Bu sipariş iptal edilmiştir.</div>`:`<ol class="tline">${steps.map((s,i)=>`<li class="${i<=idx?'on':''}">${s[1]}</li>`).join('')}</ol>`}<p style="margin:10px 0 0;color:var(--mute)">${o.type==='T'?`${dayLbl(o.day)} 19.00–20.00 · ${esc(o.mah)}`:`${dayLbl(o.day)} ${o.slot.replace(':','.')} · mağazadan teslim`} · ${esc(itemsTxt(o.items))}</p><p style="margin:8px 0 0;font-size:14px;color:var(--mute)">Değişiklik veya iptal için: ${PH}</p></div>`;}
+
+/* ================= YÖNETİM PANELİ ================= */
+let ADM={in:false,tab:'T',day:'bugun',st:'aktif',msg:''};try{ADM.in=sessionStorage.getItem('cbadm')==='1'}catch(e){}
+function admin(){ORD.forEach(o=>{if(o.type==='G'&&o.status==='hazir'&&o.readyAt&&Date.now()-o.readyAt>SET.hold*3600e3){o.status='iptal';o.auto=1;}});saveOrd();if(!ADM.in)return `<section class="band"><div class="wrap" style="max-width:420px"><form class="fbox" id="fPin" style="text-align:center"><img src="img/logo.png" alt="" style="height:56px;width:auto;margin:0 auto 14px"><h1 style="font-size:26px;color:var(--navy);margin:0 0 6px">Yönetim Paneli</h1><p style="color:var(--mute);margin:0 0 18px">Sipariş yönetimi için PIN girin.</p><input class="inp" name="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off" style="text-align:center;font-size:22px;letter-spacing:.3em"><button class="btn n" style="width:100%;margin-top:14px">Giriş</button><div class="err" id="ePin"></div><p style="font-size:12px;color:var(--mute)">Demo PIN: 1234</p></form></div></section>`;
+ const t=ds(new Date()),y=ds(addDay(new Date(),1));const tT=ORD.filter(o=>o.type==='T'&&o.day===t&&o.status!=='iptal');const gA=ORD.filter(o=>o.type==='G'&&active(o));
+ return `<section class="adm"><div class="wrap"><div class="ah"><div><h1>Yönetim Paneli</h1><p>${new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'})}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn o" href="#anasayfa">Siteye dön</a><button class="btn o" data-adm="out">Çıkış</button></div></div>
+<div class="kp"><div class="t"><span>Bu akşam teslimat</span><b>${tT.length} / ${SET.cap}</b><small>${SET.closedToday===t?'Bugün dağıtım kapalı':'Son sipariş '+SET.cutoff.replace(':','.')}</small></div><div class="t"><span>Onay bekleyen teslimat</span><b>${ORD.filter(o=>o.type==='T'&&o.status==='yeni').length}</b><small>Yeni gelen siparişler</small></div><div class="g"><span>Hazırlanacak gel-al</span><b>${ORD.filter(o=>o.type==='G'&&['yeni','hazirlaniyor'].includes(o.status)).length}</b><small>Yeni + hazırlanıyor</small></div><div class="g"><span>Alınmayı bekleyen</span><b>${ORD.filter(o=>o.type==='G'&&o.status==='hazir').length}</b><small>Hazır, müşteri gelmedi</small></div></div>
+<div class="atabs"><button data-atab="T" class="t ${ADM.tab==='T'?'on':''}">${ic('truck','currentColor',20)} Eve Teslimat</button><button data-atab="G" class="g ${ADM.tab==='G'?'on':''}">${ic('store','currentColor',20)} Gel-Al</button><button data-atab="A" class="${ADM.tab==='A'?'on':''}">Ayarlar</button></div>
+${ADM.msg?`<div class="res show" style="margin:0 0 16px">${esc(ADM.msg)}</div>`:''}
+${ADM.tab==='A'?admSet():admList(ADM.tab)}</div></section>`;}
+function admList(T){const t=ds(new Date()),y=ds(addDay(new Date(),1));let L=ORD.filter(o=>o.type===T);
+ if(ADM.day==='bugun')L=L.filter(o=>o.day===t);else if(ADM.day==='yarin')L=L.filter(o=>o.day===y);
+ const cnt=s=>L.filter(o=>s==='aktif'?active(o):o.status===s).length;
+ const chips=[['aktif','Aktif'],...ST[T]].map(([k,n])=>`<button data-ast="${k}" class="${ADM.st===k?'on':''}">${n} <i>${cnt(k)}</i></button>`).join('');
+ let V=L.filter(o=>ADM.st==='aktif'?active(o):o.status===ADM.st);
+ V.sort(T==='T'?(a,b)=>(a.mah||'').localeCompare(b.mah||'','tr')||a.ts-b.ts:(a,b)=>(a.day+a.slot).localeCompare(b.day+b.slot));
+ const drv=T==='T'?ORD.filter(o=>o.type==='T'&&o.day===t&&['onay','yolda'].includes(o.status)):[];
+ return `<div class="afl"><div class="seg">${[['bugun','Bugün'],['yarin','Yarın'],['hepsi','Tümü']].map(([k,n])=>`<button data-aday="${k}" class="${ADM.day===k?'on':''}">${n}</button>`).join('')}</div><div class="chips">${chips}</div></div>
+${T==='G'?`<form class="fbox find" id="fFind"><label class="f" style="flex:1">Müşterinin teslim kodu<input class="inp" name="code" placeholder="G-0000" style="text-transform:uppercase"></label><button class="btn n">Kodu bul</button></form>`:''}
+${T==='T'&&drv.length?`<div class="fbox drv"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center"><b style="font:700 17px Montserrat;color:var(--navy)">Bu akşamki dağıtım listesi (${drv.length} adres)</b><button class="btn o" data-adm="copy" style="min-height:42px">Listeyi kopyala</button></div><p style="margin:8px 0 0;color:var(--mute)">Nakit: ${drv.filter(o=>o.od==='Nakit').length} · Kart: ${drv.filter(o=>o.od!=='Nakit').length}${drv.some(o=>o.od!=='Nakit')?' — POS cihazını yanınıza alın':''} · Toplam: ${drv.reduce((s,o)=>s+o.items.reduce((a,i)=>a+i.q,0),0)} ürün</p></div>`:''}
+<div class="olist">${V.length?V.map(oc).join(''):`<div class="empty">Bu filtrede sipariş yok.</div>`}</div>`;}
+function oc(o){const T=o.type==='T',nx=NEXT[o.type][o.status];return `<article class="oc ${T?'t':'g'} s-${o.status}" id="o-${o.code}"><div class="och"><b>${o.code}</b><span class="pill st">${stName(o.type,o.status)}</span><span class="when">${dayLbl(o.day)} · ${T?'19.00–20.00':o.slot.replace(':','.')}</span></div>
+<div class="ocb"><div><span>Müşteri</span>${esc(o.ad)} · <a href="tel:${o.tel.replace(/\s/g,'')}">${esc(o.tel)}</a></div>${T?`<div><span>Adres</span><b>${esc(o.mah)}</b> — ${esc(o.adr)}${o.tarif?' ('+esc(o.tarif)+')':''}</div>`:''}<div><span>Ürünler</span>${esc(itemsTxt(o.items))}</div><div><span>Ödeme</span>${T?'Kapıda':'Mağazada'} ${esc(odT(o.od))}</div></div>
+${active(o)?(ADM.confirm===o.code?`<div class="oca"><span style="font-weight:600;color:#B3261E">Bu sipariş iptal edilsin mi?</span><button class="btn" data-cx2="${o.code}">Evet, iptal et</button><button class="btn o" data-cx0="1">Vazgeç</button></div>`:`<div class="oca">${nx?`<button class="btn ${T?'':'n'}" data-nx="${o.code}">${nx[1]}</button>`:''}<button class="btn o" data-cx="${o.code}">${T?'İptal et':'Gelmedi / İptal'}</button></div>`):''}</article>`;}
+function admSet(){const s=SET,t=ds(new Date());return `<form class="fbox" id="fSet"><div class="fg">
+<div class="full"><b style="font:700 17px Montserrat;color:var(--red)">Eve teslimat</b></div>
+<label class="f">Aynı akşam için son sipariş saati<input class="inp" type="time" name="cutoff" value="${s.cutoff}"></label><label class="f">Akşam başına en fazla teslimat<input class="inp" type="number" min="1" max="60" name="cap" value="${s.cap}"></label>
+<label class="f">Eve teslimatta en az ürün adedi<input class="inp" type="number" min="1" max="20" name="minQty" value="${s.minQty}"></label><label class="opt" style="align-self:end"><input type="checkbox" name="closedToday" ${s.closedToday===t?'checked':''}><div><b>Bugün eve teslimat yok</b><span>Bugün için teslimat siparişi alınmaz.</span></div></label>
+<div class="full"><span style="font-weight:600;font-size:14px">Teslimat yapılan mahalleler</span><div class="mahs">${ALL_MAH.map(m=>`<label><input type="checkbox" name="mah" value="${m}" ${s.mah.includes(m)?'checked':''}> ${m}</label>`).join('')}</div></div>
+<div class="full" style="margin-top:8px"><b style="font:700 17px Montserrat;color:var(--blue)">Gel-Al</b></div>
+<label class="f">Mağaza açılış<input class="inp" type="time" name="open" value="${s.open}"></label><label class="f">Mağaza kapanış<input class="inp" type="time" name="close" value="${s.close}"></label>
+<label class="f">Hazırlık süresi (dakika)<input class="inp" type="number" min="5" max="120" name="prep" value="${s.prep}"></label><label class="f">Hazır siparişi bekletme (saat)<input class="inp" type="number" min="1" max="72" name="hold" value="${s.hold}"></label>
+</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px"><button class="btn n">Ayarları kaydet</button><button type="button" class="btn o" data-adm="reset">Örnek siparişleri sıfırla</button></div></form>`;}
+function admCopy(){const t=ds(new Date());const L=ORD.filter(o=>o.type==='T'&&o.day===t&&['onay','yolda'].includes(o.status)).sort((a,b)=>a.mah.localeCompare(b.mah,'tr'));const txt=`Dağıtım listesi ${dayLbl(t)} 19.00–20.00\n\n`+L.map((o,i)=>`${i+1}) ${o.code} · ${o.mah} — ${o.adr}${o.tarif?' ('+o.tarif+')':''}\n   ${o.ad} ${o.tel}\n   ${itemsTxt(o.items)} · ${o.od}`).join('\n\n');try{navigator.clipboard.writeText(txt).then(()=>toast('Dağıtım listesi kopyalandı.'),()=>toast('Kopyalanamadı.'))}catch(e){toast('Kopyalanamadı.')}}
+function admRender(){const y=scrollY;app.innerHTML=admin();scrollTo(0,y);}
+
+const about=()=>`${head('Hakkımızda','Kurumsal','damacana-sira')}<section class="band"><div class="wrap about"><div class="rv"><span class="lbl">Kurumsal</span><h2 style="font-size:clamp(28px,3.3vw,44px);margin:12px 0 18px;color:var(--navy)">Çavuşbaşı İçecek Dünyası</h2><p style="font-size:17px;color:#3A4558">Çavuşbaşı İçecek Dünyası, Beykoz Rüzgarlıbahçe'de su ve içecek ihtiyaçlarınızı karşılayan mahalle içecek noktanızdır. Damacana sudan maden suyuna, meyve suyundan gazlı içeceklere geniş bir ürün yelpazesi sunar.</p><p style="font-size:17px;color:#3A4558">Gün boyu gel-al noktası olarak hizmet veren mağazamız, her akşam 19.00–20.00 arasında eve teslimat yapar.</p>
+<table class="spec"><tr><td>Adres</td><td><a href="${MAP}">Rüzgarlıbahçe Mah., Cumhuriyet Cd. No:124, 34805 Beykoz / İstanbul</a></td></tr><tr><td>Telefon / WhatsApp</td><td><a href="tel:+905448594589">${PH}</a></td></tr><tr><td>Eve teslimat</td><td>Her akşam 19.00–20.00</td></tr><tr><td>Ödeme</td><td>Nakit veya kartla (POS), teslimatta</td></tr></table></div><div class="ph rv">${im('kurye','Teslimat')}</div></div></section>
+<section class="band g"><div class="wrap"><div class="sh"><h2>Yasal metinler</h2></div><div class="why">${['KVKK Aydınlatma Metni','Çerez Politikası','İade ve Değişim'].map(h=>`<div class="wc"><div class="t"><h3>${h}</h3><p>Metnin tam hâli firma bilgileriyle hazırlanarak yayımlanacaktır.</p></div></div>`).join('')}</div></div></section>`;
+const delivery=()=>`${head('Teslimat ve Gel-Al','Teslimat','damacana-teslim')}<section class="band"><div class="wrap">${hoursBlock()}</div></section><section class="band g"><div class="wrap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:32px;align-items:center"><div><span class="lbl">Konum</span><h2 style="font-size:clamp(26px,3vw,38px);margin:12px 0 12px;color:var(--navy)">Gel-Al noktamız</h2><p style="color:var(--mute);font-size:17px"><a href="${MAP}">Rüzgarlıbahçe Mah., Cumhuriyet Cd. No:124, 34805 Beykoz / İstanbul</a></p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><a class="btn n" href="${MAP}">Yol Tarifi Al</a><a class="btn o" href="${WA}">WhatsApp</a></div></div><a class="map" href="${MAP}" aria-label="Haritada aç">${mapSvg()}</a></div></section>`;
+const gallery=()=>`${head('Galeri','Galeri','su-yuzeyi')}<section class="band"><div class="wrap"><div class="gal">${['damacana-sira','su-dokme','maden-suyu','cam-bardak','damacana-teslim','meyve-suyu','pet-koyu','gazli-icecek','bardak-damla'].map(i=>`<figure class="rv">${im(i,'Galeri görseli')}</figure>`).join('')}</div><p style="font-size:13px;color:var(--mute);margin-top:16px">Görseller temsilidir; firmaya ait fotoğraflar çekildiğinde güncellenecektir.</p></div></section>`;
+const contact=()=>`${head('İletişim','İletişim','cam-bardak')}<section class="band"><div class="wrap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px;align-items:start"><div style="display:grid;gap:20px"><div class="fbox"><h3 style="margin:0 0 6px;font-size:20px;color:var(--navy)">Çavuşbaşı İçecek Dünyası</h3><table class="spec" style="margin:8px 0 18px"><tr><td>Adres</td><td><a href="${MAP}">Rüzgarlıbahçe Mah., Cumhuriyet Cd. No:124, 34805 Beykoz / İstanbul</a></td></tr><tr><td>Telefon / WhatsApp</td><td><a href="tel:+905448594589">${PH}</a></td></tr><tr><td>Instagram</td><td><a href="${IGU}">@cavusbasiicecekdunyasi</a></td></tr><tr><td>Facebook</td><td><a href="${FBU}">Çavuşbaşı İçecek Dünyası</a></td></tr><tr><td>E-posta</td><td>${MAIL}</td></tr><tr><td>Mağaza saatleri</td><td>Her gün 07.30–20.00</td></tr><tr><td>Gel-Al</td><td>07.30–19.00</td></tr><tr><td>Eve teslimat</td><td>Her akşam 19.00–20.00</td></tr></table><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn n" href="${MAP}">Yol Tarifi Al</a><a class="btn o" href="${WA}">WhatsApp</a></div></div><a class="map" href="${MAP}" aria-label="Haritada aç">${mapSvg()}</a></div>
+<form class="fbox" id="cf"><h3 style="margin:0 0 18px;font-size:20px;color:var(--navy)">Bize Yazın</h3><div class="fg"><label class="f">Ad Soyad<input class="inp" required></label><label class="f">Telefon<input class="inp" type="tel" required></label><label class="f full">Konu<select class="inp"><option>Sipariş</option><option>Ürün talebi</option><option>Öneri / şikâyet</option></select></label><label class="f full">Mesajınız<textarea class="inp" rows="6" required></textarea></label></div><button class="btn" style="margin-top:18px">Gönder</button><div class="res" id="cfr" role="status">Mesajınız alındı (örnek). En kısa sürede dönüş yapılacaktır.</div></form></div></section>`;
+
+/* ---------- yönlendirme ---------- */
+const app=$('#app');let introDone=false,hT;
+function initHero(){const h=$('#hero');if(!h)return;setTimeout(()=>h.classList.add('go'),introDone?60:1500);const S=[...h.querySelectorAll('.sl')],D=[...h.querySelectorAll('[data-sl]')];let i=0;
+ const go=k=>{i=(k+S.length)%S.length;S.forEach((s,j)=>s.classList.toggle('on',j===i));D.forEach((d,j)=>d.classList.toggle('on',j===i));};
+ D.forEach((d,j)=>d.onclick=()=>{go(j);rs();});const rs=()=>{clearInterval(hT);if(!RM)hT=setInterval(()=>{if(document.body.contains(h))go(i+1);else clearInterval(hT)},6500);};rs();}
+function wire(){initHero();const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.1});document.querySelectorAll('.rv').forEach(el=>io.observe(el));}
+function route(){const h=(location.hash||'#anasayfa').slice(1);document.body.classList.toggle('igon',h==='instagram');document.body.classList.toggle('admon',h==='yonetim');$('#mn').classList.remove('show');document.querySelectorAll('.dd').forEach(d=>d.classList.remove('open'));
+ if(h==='instagram'){igRender();return;}
+ const v=h.startsWith('urun-')?detail(+h.slice(5)):({urunler:shop,sepet:cartPage,odeme:chooser,'odeme-teslimat':formT,'odeme-gelal':formG,'siparis-tamam':done,takip:track,yonetim:admin,kurumsal:about,teslimat:delivery,galeri:gallery,iletisim:contact}[h]||home)();
+ app.innerHTML=v;document.querySelectorAll('nav.mn a[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===h));scrollTo(0,0);wire();}
+function refresh(){const h=(location.hash||'').slice(1);document.querySelectorAll('[data-row]').forEach(r=>{const p=P.find(x=>x.id==r.dataset.row);r.innerHTML=ctrl(p);});
+ if(['sepet','odeme','odeme-teslimat','odeme-gelal'].includes(h)){keepForm(()=>{app.innerHTML=({sepet:cartPage,odeme:chooser,'odeme-teslimat':formT,'odeme-gelal':formG})[h]();});document.querySelectorAll('.rv').forEach(e=>e.classList.add('in'));}
+ if($('#drw').classList.contains('show'))drawer();}
+function keepForm(fn){const y=scrollY;const f=$('#fT')||$('#fG');const v=f?Object.fromEntries(new FormData(f)):null;fn();const n=$('#fT')||$('#fG');if(n&&v)for(const[k,val]of Object.entries(v)){const el=n.elements[k];if(!el)continue;if(el instanceof RadioNodeList||el.type==='radio'){[...n.querySelectorAll(`[name="${k}"]`)].forEach(r=>r.checked=r.value===val);}else if(el.type==='checkbox')el.checked=!!val;else el.value=val;}scrollTo(0,y);}
+function drawer(){const L=items();$('#drl').innerHTML=L.length?rows(L,1):'<div class="empty">Sepetiniz boş.</div>';$('#drf').innerHTML=L.length?`<div style="display:flex;justify-content:space-between;font-weight:700;color:var(--navy)"><span>Toplam ürün</span><span>${count()} adet</span></div><a class="btn" href="#odeme">Siparişi Tamamla</a><a class="btn o" href="#sepet">Sepete Git</a>`:'<a class="btn" href="#urunler">Ürünleri İncele</a>';}
+document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t||t.closest('#ig'))return;const d=t.dataset;
+ if(d.add){setQ(+d.add,1);toast('Ürün sepetinize eklendi. <a href="#sepet">Sepete git</a>');}
+ else if(d.inc)setQ(+d.inc,cart[d.inc]+1);else if(d.dec)setQ(+d.dec,cart[d.dec]-1);else if(d.rm)setQ(+d.rm,0);
+ else if(d.buy){if(!cart[d.buy])setQ(+d.buy,1);}
+ else if(d.pt){ptab=d.pt;document.querySelectorAll('[data-pt]').forEach(b=>b.classList.toggle('on',b===t));$('#pgrid').innerHTML=plist().map(card).join('');document.querySelectorAll('#pgrid .rv').forEach(x=>x.classList.add('in'));}
+ else if(d.fc){fcat=d.fc;app.innerHTML=shop();document.querySelectorAll('.rv').forEach(x=>x.classList.add('in'));}
+ else if(d.dd){const x=document.getElementById(d.dd);const o=!x.classList.contains('open');x.classList.toggle('open',o);t.setAttribute('aria-expanded',o);}
+ else if(t.id==='cartBtn'){drawer();$('#drw').classList.add('show');}
+ else if(d.x){$('#drw').classList.remove('show');}
+ else if(t.id==='bg'){const m=$('#mn');m.classList.toggle('show');t.setAttribute('aria-expanded',m.classList.contains('show'));}
+ else if(d.atab){ADM.tab=d.atab;ADM.st='aktif';ADM.msg='';admRender();}
+ else if(d.aday){ADM.day=d.aday;ADM.msg='';admRender();}
+ else if(d.ast){ADM.st=d.ast;ADM.msg='';admRender();}
+ else if(d.nx){const o=ORD.find(x=>x.code===d.nx);const n=NEXT[o.type][o.status];if(n){o.status=n[0];if(n[0]==='hazir')o.readyAt=Date.now();saveOrd();ADM.msg=`${o.code}: ${stName(o.type,o.status)}`+(n[0]==='hazir'?' — müşteriye WhatsApp/SMS ile haber verin.':n[0]==='onay'?' — müşteriye onay mesajı gönderin.':'');}admRender();}
+ else if(d.cx){ADM.confirm=d.cx;admRender();}
+ else if(d.cx0){ADM.confirm=null;admRender();}
+ else if(d.cx2){const o=ORD.find(x=>x.code===d.cx2);o.status='iptal';ADM.confirm=null;saveOrd();ADM.msg=`${o.code} iptal edildi.`;admRender();}
+ else if(d.adm==='out'){ADM.in=false;try{sessionStorage.removeItem('cbadm')}catch(x){};admRender();}
+ else if(d.adm==='copy'){admCopy();}
+ else if(d.adm==='reset'){try{localStorage.removeItem('cbsiparis')}catch(x){};location.reload();}
+ if(t.tagName==='A'&&t.closest('#drw'))$('#drw').classList.remove('show');});
+document.addEventListener('change',e=>{if(e.target.name==='mah'&&e.target.closest('#fT')){$('#mahw').style.display=e.target.value==='__yok'?'block':'none';}});
+document.addEventListener('submit',e=>{if(e.target.closest('#ig'))return;e.preventDefault();const f=e.target;
+ if(f.id==='nf'){$('#nfr').textContent='Teşekkürler, aboneliğiniz alındı (örnek).';f.reset();}
+ if(f.id==='cf')$('#cfr').classList.add('show');
+ const val=f.id==='fT'||f.id==='fG'?Object.fromEntries(new FormData(f)):null;const telOk=t=>/^0?5\d{2}\s?\d{3}\s?\d{2}\s?\d{2}$/.test((t||'').trim());
+ const mk=p=>{let c;do{c=p+'-'+Math.floor(1000+Math.random()*9000)}while(ORD.some(o=>o.code===c));return c;};
+ const place=o=>{ORD.unshift(o);saveOrd();last=o;cart={};save();location.hash='siparis-tamam';};
+ if(f.id==='fT'){const v=val,m=[];const dd=dlvDays();if(!dd.out.some(x=>x.d===v.day))m.push('teslimat günü artık uygun değil, sayfayı yenileyin');if(!v.ad||v.ad.trim().length<3)m.push('ad soyad');if(!telOk(v.tel))m.push('geçerli telefon');if(!v.mah||v.mah==='__yok'||!SET.mah.includes(v.mah))m.push('hizmet verilen bir mahalle');if(!v.sk||v.sk.trim().length<3)m.push('cadde / sokak');if(!v.no)m.push('bina no');if(!v.da)m.push('daire / kat');if(!v.od)m.push('ödeme şekli');if(count()<SET.minQty)m.push(`en az ${SET.minQty} ürün`);if(!v.ok)m.push('kuralları onaylama');
+  if(m.length){$('#eT').textContent='Lütfen kontrol ediniz: '+m.join(', ')+'.';return;}
+  place({code:mk('T'),type:'T',ad:v.ad.trim(),tel:v.tel.trim(),mah:v.mah,adr:`${v.sk.trim()} No:${v.no.trim()} ${v.da.trim()}`,tarif:(v.tarif||'').trim(),day:v.day,slot:'19.00–20.00',items:items().map(i=>({id:i.id,q:i.q})),od:v.od,status:'yeni',ts:Date.now()});}
+ if(f.id==='fG'){const v=val,m=[];const[sd,st]=(v.slot||'|').split('|');if(!v.slot||!pickSlots().some(x=>x.d===sd&&x.t===st))m.push('geçerli bir teslim alma saati');if(!v.ad||v.ad.trim().length<3)m.push('ad soyad');if(!telOk(v.tel))m.push('geçerli telefon');if(!v.od)m.push('ödeme şekli');if(!v.ok)m.push('kuralları onaylama');
+  if(m.length){$('#eG').textContent='Lütfen kontrol ediniz: '+m.join(', ')+'.';return;}
+  place({code:mk('G'),type:'G',ad:v.ad.trim(),tel:v.tel.trim(),day:sd,slot:st,items:items().map(i=>({id:i.id,q:i.q})),od:v.od,status:'yeni',ts:Date.now()});}
+ if(f.id==='fTr'){const v=Object.fromEntries(new FormData(f));const c=(v.code||'').trim().toUpperCase();const o=ORD.find(x=>x.code===c);const dig=x=>(x||'').replace(/\D/g,'').slice(-10);if(!o||dig(o.tel)!==dig(v.tel)){trk=null;app.innerHTML=track();$('#eTr').textContent='Bu kod ve telefonla eşleşen sipariş bulunamadı.';return;}trk=o;app.innerHTML=track();}
+ if(f.id==='fPin'){if(new FormData(f).get('pin')==='1234'){ADM.in=true;try{sessionStorage.setItem('cbadm','1')}catch(x){};admRender();}else $('#ePin').textContent='PIN hatalı.';}
+ if(f.id==='fFind'){const c=(new FormData(f).get('code')||'').trim().toUpperCase();const o=ORD.find(x=>x.code===c&&x.type==='G');if(!o){ADM.msg=`${c||'Kod'} bulunamadı.`;admRender();return;}ADM.day='hepsi';ADM.st=active(o)?'aktif':o.status;ADM.msg=`${o.code} bulundu: ${o.ad}, durum: ${stName('G',o.status)}.`;admRender();const el=document.getElementById('o-'+o.code);if(el){el.scrollIntoView({block:'center'});el.classList.add('hit');}}
+ if(f.id==='fSet'){const fd=new FormData(f);const t=ds(new Date());SET={cutoff:fd.get('cutoff')||DEF.cutoff,cap:Math.max(1,+fd.get('cap')||DEF.cap),minQty:Math.max(1,+fd.get('minQty')||1),open:fd.get('open')||DEF.open,close:fd.get('close')||DEF.close,prep:Math.max(5,+fd.get('prep')||15),hold:Math.max(1,+fd.get('hold')||24),closedToday:fd.get('closedToday')?t:'',mah:fd.getAll('mah')};sv2('cbayar',SET);ADM.msg='Ayarlar kaydedildi.';admRender();}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#drw').classList.remove('show');igClose();}});
+$('#psub').innerHTML=`<a href="#urunler">Tüm Ürünler</a>`+P.map(p=>`<a href="#urun-${p.id}">${p.n}</a>`).join('');
+$('#fp').innerHTML=P.slice(0,6).map(p=>`<a href="#urun-${p.id}">${p.n}</a>`).join('');
+setTimeout(()=>{$('#intro').classList.add('gone');introDone=true;},RM?0:1500);
+
+/* ================= INSTAGRAM ================= */
+const HANDLE='cavusbasiicecekdunyasi';
+const AV=s=>`<div class="av" style="width:${s}px;height:${s}px"><img src="img/isaret.png" alt=""></div>`;
+const I={heart:'<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',com:'<path d="M20.7 16.4A9 9 0 1 0 17 20.3L21 21z"/>',send:'<path d="M22 3L9.2 10.1M22 3l-7.5 18-3.3-8.6L2 9z"/>',save:'<path d="M19 21l-7-5-7 5V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1z"/>',home:'<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',reel:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8h18M8 3l3 5M14 3l3 5M10 11.5v5l4.5-2.5z"/>',plus:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',grid:'<rect x="3" y="3" width="18" height="18"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/>',tag:'<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.2"/>',back:'<path d="M15 5l-7 7 7 7"/>',dots:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',link:'<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',chev:'<path d="M9 6l6 6-6 6"/>'};
+const sv=(k,s,f,sw)=>`<svg width="${s||24}" height="${s||24}" viewBox="0 0 24 24" fill="${f||'none'}" stroke="${f&&f!=='none'?f:'currentColor'}" stroke-width="${sw||1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+const pn=id=>P.find(p=>p.id===id);
+const POSTS=[
+ {id:0,i:'damacana-sira',t:'Damacanalar hazır',s:'Gün boyu gel-al, akşam 19.00–20.00 kapınızda',tags:[{x:50,y:50,p:1}],cap:'Damacana suyunuzu gün boyu mağazamızdan alabilir ya da akşam 19.00–20.00 arası kapınıza getirtebilirsiniz.',l:286,c:14,tm:'2 saat önce'},
+ {id:1,i:'su-dokme',ad:true,t:'Akşam kapınızda',s:'Siparişini ver, 19.00–20.00 arası getirelim',tags:[{x:30,y:40,p:2},{x:66,y:56,p:5}],cap:'Her akşam 19.00–20.00 arasında eve teslimat. Ödeme kapıda nakit veya kartla.',l:1042,c:31,tm:'Sponsorlu'},
+ {id:2,i:'maden-suyu',t:'Ferahlatan seçim',s:'Maden suyu çeşitleri mağazamızda',tags:[{x:48,y:48,p:6}],cap:'Maden suyu çeşitlerimiz raflarda. Gel-al noktamıza bekleriz.',l:198,c:7,tm:'Dün'},
+ {id:3,i:'meyve-suyu',t:'Meyve suları',s:'Kahvaltıya ve sofraya',tags:[{x:50,y:50,p:7}],cap:'Meyve suyu çeşitlerimizle sofralarınız renklensin.',l:164,c:5,tm:'2 gün önce'},
+ {id:4,i:'gazli-icecek',t:'Gazlı içecekler',s:'Soğuk içecekler her zaman hazır',tags:[{x:50,y:46,p:8}],cap:'Gazlı içeceklerimiz her zaman soğuk ve hazır.',l:151,c:4,tm:'3 gün önce'},
+ {id:5,i:'cam-sise',t:'Cam şişe su',s:'Sofralarınız için',tags:[{x:52,y:52,p:5}],cap:'Cam şişe su seçeneklerimiz mağazamızda.',l:132,c:3,tm:'4 gün önce'},
+ {id:6,i:'pet-kapak',t:'Koli koli su',s:'Ev ve iş yerleri için',tags:[{x:50,y:50,p:4}],cap:'Pet su kolilerimiz ev ve iş yerleri için.',l:120,c:2,tm:'5 gün önce'},
+ {id:7,i:'kurye',t:'Kapınızdayız',s:'Akşam 19.00–20.00',tags:[],cap:'Akşam dağıtım ekibimiz yolda. Siparişleriniz 19.00–20.00 arası kapınızda.',l:176,c:6,tm:'1 hafta önce'},
+ {id:8,i:'cam-bardak',t:'Afiyet olsun',s:'Çavuşbaşı İçecek Dünyası',tags:[{x:50,y:50,p:5}],cap:'Afiyet olsun.',l:143,c:3,tm:'1 hafta önce'}
+];
+const STORIES=[{i:'damacana-teslim',h:'Akşam\n19.00–20.00',s:'Eve teslimat her akşam',l:'#urunler',lt:'SİPARİŞ VER'},{i:'su-dokme',h:'Gün boyu\nGel-Al',s:'Mağazamızdan kendiniz alın',l:'#teslimat',lt:'YOL TARİFİ'},{i:'maden-suyu',h:'Kapıda\nödeme',s:'Nakit veya kartla (POS)',l:'#urunler',lt:'ÜRÜNLERİ GÖR'}];
+const HL=[['Teslimat','damacana-teslim',0],['Gel-Al','su-dokme',1],['Ürünler','pet-kapak',2],['Su','damacana-ust',0],['İçecekler','gazli-icecek',2]];
+let ig={v:'home',tab:'grid',post:0,sheet:null,story:-1,follow:false,liked:{},saved:{},tagsOn:{},msgs:null,q:''};
+const pimg=(p)=>`<img src="img/${p.i}.jpg" alt="">${p.t?`<div class="ov"><b>${esc(p.t)}</b><span>${esc(p.s)}</span></div><div class="lgc"><img src="img/isaret.png" alt=""></div>`:''}`;
+function igTop(){if(ig.v==='home')return `<div class="igtop"><span class="igw">Instagram</span><div class="r"><button class="igb" aria-label="Bildirimler" data-ig="profile">${sv('heart',26)}<span class="dot"></span></button><button class="igb" aria-label="Mesajlar" data-ig="dm">${sv('send',25)}<span class="dot"></span></button></div></div>`;
+ if(ig.v==='profile')return `<div class="igtop"><button class="igb" data-ig="home" aria-label="Geri" style="width:auto;gap:4px;font-weight:700;font-size:19px">${HANDLE} ${sv('chev',14)}</button><div class="r"><button class="igb" aria-label="Yeni">${sv('plus',26)}</button><button class="igb" aria-label="Menü">${sv('menu',26)}</button></div></div>`;
+ return `<div class="igtop" style="justify-content:flex-start;gap:8px;border-bottom:1px solid #efefef"><button class="igb" data-ig="${ig.v==='post'?'profile':'home'}" aria-label="Geri">${sv('back',26)}</button>${ig.v==='dm'?`${AV(32)}<div><div style="font-weight:600">${HANDLE}</div><div style="font-size:12px;color:#737373">Genellikle birkaç dakikada yanıt verir</div></div>`:`<b style="font-size:16px">${ig.v==='post'?'Gönderiler':''}</b>`}</div>`;}
+function postHtml(p){const on=ig.tagsOn[p.id];return `<article class="post"><div class="poh"><button class="ring" data-story="0" style="width:38px;height:38px;padding:2px" aria-label="Hikâyeyi aç"><div style="border-width:2px"><img class="lg2" src="img/isaret.png" alt=""></div></button><div style="flex:1"><div class="nm">${HANDLE}</div><div class="sb">${p.ad?'Sponsorlu':'Rüzgarlıbahçe, Beykoz'}</div></div><button class="igb" aria-label="Seçenekler">${sv('dots',22,'#000',1)}</button></div>
+ <div class="pimg">${pimg(p)}<button data-dbl="${p.id}" aria-label="Gönderi görseli" style="position:absolute;inset:0;border:0;background:none;z-index:1"></button>${on?p.tags.map(t=>{const q=pn(t.p);return `<button class="ptag" style="left:${t.x}%;top:${t.y}%" data-sheet="${t.p}"><b>${esc(q.n)}</b><br>Ürünü gör ›</button>`}).join(''):''}${p.tags.length?`<button class="shopic" data-tags="${p.id}" aria-label="Ürün etiketlerini göster">${sv('bag',16,'none',2)}</button>`:''}</div>
+ ${p.ad?`<a class="cta" href="#urunler">Şimdi Alışveriş Yap ${sv('chev',18)}</a>`:p.tags.length?`<button class="cta g" data-tags="${p.id}">${on?'Etiketleri gizle':'Ürünleri gör ('+p.tags.length+')'} ${sv('chev',18)}</button>`:''}
+ <div class="pact"><button class="igb" data-like="${p.id}" aria-label="Beğen" style="color:${ig.liked[p.id]?'#ff3040':'#000'}">${sv('heart',26,ig.liked[p.id]?'#ff3040':'none')}</button><button class="igb" aria-label="Yorum yap">${sv('com',25)}</button><button class="igb" data-ig="dm" aria-label="Mesaj gönder">${sv('send',24)}</button><button class="igb sp" data-save="${p.id}" aria-label="Kaydet">${sv('save',25,ig.saved[p.id]?'#000':'none')}</button></div>
+ <div class="ptx"><b>${(p.l+(ig.liked[p.id]?1:0)).toLocaleString('tr-TR')} beğenme</b></div><div class="ptx"><b>${HANDLE}</b> ${esc(p.cap)}</div><div class="ptx"><span class="hash">#beykoz #çiftlik #damacana #içecek #çavuşbaşı</span></div><div class="ptx mu">${p.c} yorumun tümünü gör</div><div class="ptx" style="font-size:11px;color:#737373;margin-top:4px">${p.tm}</div></article>`;}
+function igHome(){return `<div class="stories"><div class="st"><div style="position:relative"><div style="width:70px;height:70px;border-radius:50%;background:#dbdbdb;display:flex;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7z"/></svg></div><span style="position:absolute;right:0;bottom:0;width:22px;height:22px;border-radius:50%;background:#0095F6;border:2px solid #fff;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:16px">+</span></div>Hikâyen</div>${STORIES.map((s,i)=>`<button class="st" data-story="${i}"><div class="ring"><div>${i?`<img src="img/${s.i}.jpg" alt="">`:'<img class="lg2" src="img/isaret.png" alt="">'}</div></div>${['çavuşbaşı','Gel-Al','Ödeme'][i]}</button>`).join('')}</div>${POSTS.slice(0,5).map(postHtml).join('')}<div class="demo">Örnek içerik — sunum önizlemesi</div>`;}
+function igProfile(){const t=ig.tab;return `<div class="prof"><div class="prow"><button class="ring" data-story="0" style="width:90px;height:90px" aria-label="Hikâyeyi aç"><div><img class="lg2" src="img/isaret.png" alt=""></div></button><div class="pst"><div><b>${POSTS.length}</b>gönderi</div><div><b>${ig.follow?'1.241':'1.240'}</b>takipçi</div><div><b>58</b>takip</div></div></div>
+ <div style="margin-top:12px;line-height:1.45"><b>Çavuşbaşı İçecek Dünyası</b><div style="color:#737373">İçecek mağazası</div><div>Damacana, maden suyu, meyve suyu, gazlı içecek<br>Mağaza 07.30–20.00 · Gel-Al 07.30–19.00<br>Eve teslimat 19.00–20.00<br>Kapıda nakit veya kart · WhatsApp ${WAN}</div><a href="#anasayfa" style="display:inline-flex;gap:4px;align-items:center;color:#00376b;font-weight:600;text-decoration:none">${sv('link',14)} Web sitemiz</a><div style="color:#737373;font-size:13px">Rüzgarlıbahçe, Cumhuriyet Cd. No:124, Beykoz</div></div></div>
+ <div class="pbtn"><button class="bl ${ig.follow?'fo':''}" data-follow="1">${ig.follow?'Takip ediliyor':'Takip et'}</button><button data-ig="dm">Mesaj</button><a href="#urunler">Sipariş Ver</a></div>
+ <div class="hl">${HL.map(h=>`<button data-story="${h[2]}"><div class="c"><div><img src="img/${h[1]}.jpg" alt=""></div></div>${h[0]}</button>`).join('')}</div>
+ <div class="ptabs" role="tablist"><button role="tab" class="${t==='grid'?'on':''}" data-tab="grid" aria-label="Gönderiler">${sv('grid',24)}</button><button role="tab" class="${t==='shop'?'on':''}" data-tab="shop" aria-label="Mağaza">${sv('bag',24)}</button><button role="tab" class="${t==='tag'?'on':''}" data-tab="tag" aria-label="Etiketlenenler">${sv('tag',24)}</button></div>
+ ${t==='shop'?`<div style="padding:12px 12px 0"><a class="cta" href="#urunler" style="border-radius:8px">Tüm ürünleri web sitesinde gör ${sv('chev',18)}</a></div><div class="shg">${P.map(p=>`<button data-sheet="${p.id}"><div class="t"><img src="img/${p.i}.jpg" alt=""></div><div style="font-weight:600;font-size:13px;margin-top:6px">${esc(p.n)}</div><div style="font-size:13px;color:#737373">Fiyat: ${TBD}</div></button>`).join('')}</div>`
+ :t==='tag'?`<div style="text-align:center;padding:50px 20px;color:#737373">${sv('tag',48)}<p style="font-weight:700;font-size:18px;color:#000">Etiketlendiğin fotoğraflar</p><p>Müşteriler hesabı etiketlediğinde burada görünür.</p></div>`
+ :`<div class="pgrid">${POSTS.map(p=>`<button data-post="${p.id}" aria-label="Gönderiyi aç"><img src="img/${p.i}.jpg" alt="">${p.tags.length?`<span class="ri">${sv('bag',18)}</span>`:''}</button>`).join('')}</div>`}`;}
+function igPost(){const i=POSTS.findIndex(p=>p.id===ig.post);return POSTS.slice(i).concat(POSTS.slice(0,i)).map(postHtml).join('');}
+function igExplore(){const L=POSTS.filter(p=>!ig.q||(p.cap+p.t).toLocaleLowerCase('tr').includes(ig.q.toLocaleLowerCase('tr')));return `<div class="exs">${sv('search',18)}<input id="igq" value="${esc(ig.q)}" placeholder="Ara" aria-label="Instagram'da ara"></div><div class="pgrid">${L.map(p=>`<button data-post="${p.id}" aria-label="Gönderiyi aç"><img src="img/${p.i}.jpg" alt=""></button>`).join('')}</div>${L.length?'':'<div style="text-align:center;padding:40px;color:#737373">Sonuç bulunamadı.</div>'}`;}
+function botReply(q){const s=q.toLocaleLowerCase('tr');const p=P.find(x=>s.includes(x.n.toLocaleLowerCase('tr').split(' ')[0]));
+ if(/teslim|getir|eve|akşam|kaçta|saat/.test(s))return [{m:'th',t:'Eve teslimatı her akşam 19.00–20.00 arasında yapıyoruz. Diğer saatlerde mağazamızdan gel-al ile teslim alabilirsiniz.'},{link:'#teslimat',lt:'Teslimat ve Gel-Al bilgisi'}];
+ if(/öde|kart|nakit|pos/.test(s))return [{m:'th',t:'Ödemeyi teslimatta nakit veya kartla (POS) yapabilirsiniz. Online ödeme almıyoruz.'}];
+ if(/adres|nerede|konum|gel al|gel-al/.test(s))return [{m:'th',t:'Adresimiz: Rüzgarlıbahçe Mah., Cumhuriyet Cd. No:124, Beykoz. Gün boyu gel-al noktası olarak hizmet veriyoruz.'},{link:'#teslimat',lt:'Yol tarifi'}];
+ if(p)return [{m:'th',t:`${p.n} mevcut. Fiyat bilgisi için sipariş sayfamıza bakabilir ya da bizi arayabilirsiniz.`},{card:p.id}];
+ if(/sipariş|almak|istiyorum/.test(s))return [{m:'th',t:'Siparişinizi web sitemizden birkaç tıkla verebilirsiniz; gel-al ya da akşam teslimatı seçin.'},{link:'#urunler',lt:'Sipariş ver'}];
+ return [{m:'th',t:'Size yardımcı olabilmem için ürün adı ya da "teslimat", "ödeme", "adres" yazabilirsiniz.'}];}
+function igDm(){if(!ig.msgs)ig.msgs=[{m:'th',t:'Merhaba! Çavuşbaşı İçecek Dünyası\'na hoş geldiniz. Size nasıl yardımcı olabilirim?'}];return `<div class="dmw"><div class="msgs" id="msgs"><div style="text-align:center;padding:10px 0 16px"><div style="margin:0 auto 8px;width:84px">${AV(84)}</div><b>Çavuşbaşı İçecek Dünyası</b><div style="color:#737373;font-size:13px">${HANDLE} · 1.240 takipçi</div><a href="#urunler" style="display:inline-block;margin-top:8px;background:#efefef;border-radius:8px;padding:7px 14px;font-weight:600;text-decoration:none;color:#000">Ürünleri gör</a></div>${ig.msgs.map(m=>m.card?(()=>{const p=pn(m.card);return `<a class="lc" href="#urun-${p.id}"><div class="t"><img src="img/${p.i}.jpg" alt=""></div><div style="padding:10px 12px"><b style="font-size:14px">${esc(p.n)}</b><div style="color:#737373;font-size:13px">Web sitesi</div><div style="color:#0095F6;font-weight:600;font-size:13px;margin-top:4px">Ürünü gör ›</div></div></a>`})():m.link?`<a class="lc" href="${m.link}" style="padding:12px 14px;font-weight:600;color:#0095F6">${esc(m.lt)} ›</a>`:`<div class="m ${m.m}">${esc(m.t)}</div>`).join('')}</div>
+ <div class="qr">${['Teslimat kaçta?','Kapıda kart var mı?','Adresiniz nerede?','Damacana var mı?'].map(q=>`<button data-qr="${q}">${q}</button>`).join('')}</div><form class="dmin" id="dmf"><input id="dmi" placeholder="Mesaj gönder…" aria-label="Mesaj yaz" autocomplete="off"><button>Gönder</button></form></div>`;}
+function sheetHtml(){const p=pn(ig.sheet);if(!p)return '';return `<div class="sheet show"><button class="sc" data-close="1" aria-label="Kapat"></button><div class="bx"><div class="grab"></div><div style="padding:0 16px 20px"><div style="aspect-ratio:1/1;border-radius:12px;overflow:hidden"><img src="img/${p.i}.jpg" alt="${esc(p.n)}" style="width:100%;height:100%;object-fit:cover"></div><div style="display:flex;align-items:center;gap:8px;margin-top:12px">${AV(26)}<b>${HANDLE}</b></div><h2 style="font:700 20px/1.25 -apple-system,Inter,sans-serif;margin:8px 0 2px">${esc(p.n)}</h2><div style="font-size:15px;color:#737373">Fiyat: ${TBD}</div><p style="color:#444;margin:8px 0 14px">Gün boyu gel-al ya da akşam 19.00–20.00 eve teslimat. Ödeme teslimatta nakit veya kartla.</p>
+ <a href="#urun-${p.id}" class="cta" style="border-radius:8px;justify-content:center;gap:6px">Web sitesinde görüntüle ${sv('link',16)}</a><button class="cta g" data-ig="dm" style="border:0;border-radius:8px;justify-content:center;background:#efefef;margin-top:8px">Mesaj gönder</button></div></div></div>`;}
+let stT;
+function storyHtml(){const s=STORIES[ig.story];if(!s)return '';return `<div class="story show"><img src="img/${s.i}.jpg" alt=""><div class="shade"></div><div class="stx"><b style="white-space:pre-line">${esc(s.h)}</b><span>${esc(s.s)}</span></div>
+ <div class="pbar">${STORIES.map((x,i)=>`<span><i style="width:${i<ig.story?100:0}%" ${i===ig.story?'id="stbar"':''}></i></span>`).join('')}</div><div class="sth">${AV(32)}<span>${HANDLE}</span><span style="opacity:.75;font-weight:400">${ig.story===0?'Sponsorlu':'3 sa'}</span><button class="igb" data-close="1" aria-label="Kapat" style="margin-left:auto;color:#fff">${sv('x',26)}</button></div>
+ <button class="tapl" data-sp="-1" aria-label="Önceki hikâye"></button><button class="tapr" data-sp="1" aria-label="Sonraki hikâye"></button><a class="link" href="${s.l}">${sv('link',18)} ${s.lt}</a>
+ <div style="position:absolute;left:12px;right:12px;bottom:28px;display:flex;gap:10px;align-items:center;z-index:3"><button data-ig="dm" style="flex:1;height:46px;border-radius:23px;border:1px solid #fff;background:none;color:#fff;text-align:left;padding:0 18px;font-size:15px">Mesaj gönder</button><span>${sv('heart',28)}</span><span>${sv('send',26)}</span></div></div>`;}
+function storyRun(){clearTimeout(stT);const bar=$('#stbar');if(!bar)return;let w=0;const step=()=>{w+=2;bar.style.width=w+'%';if(w>=100){storyGo(1);return;}stT=setTimeout(step,100);};stT=setTimeout(step,100);}
+function storyGo(d){clearTimeout(stT);const n=ig.story+d;ig.story=(n<0||n>=STORIES.length)?-1:n;igRender();}
+function igClose(){if(!document.body.classList.contains('igon'))return;if(ig.story>=0||ig.sheet){clearTimeout(stT);ig.story=-1;ig.sheet=null;igRender();}}
+function igRender(){const body={home:igHome,profile:igProfile,post:igPost,explore:igExplore,dm:igDm}[ig.v]();
+ $('#igp').innerHTML=`${igTop()}<div class="igsc" id="igsc">${body}</div>${ig.v==='dm'?'':`<nav class="bnav" aria-label="Instagram menüsü">${[['home','home','Ana sayfa'],['explore','search','Keşfet'],['profile-reel','reel','Reels'],['dm','send','Mesajlar'],['profile','av','Profil']].map(([v,k,l])=>`<button class="igb" data-ig="${v}" aria-label="${l}">${k==='av'?`<span style="border-radius:50%;padding:1px;border:${ig.v==='profile'?'2px solid #000':'0'};display:flex">${AV(26)}</span>`:sv(k,26,ig.v===v&&k==='home'?'#000':'none',ig.v===v?2.4:1.9)}</button>`).join('')}</nav>`}${ig.sheet?sheetHtml():''}${ig.story>=0?storyHtml():''}`;
+ if(ig.story>=0)storyRun();if(ig.v==='dm'){const m=$('#msgs');m.scrollTop=m.scrollHeight;}}
+const keepY=fn=>{const y=$('#igsc').scrollTop;fn();igRender();$('#igsc').scrollTop=y;};
+document.getElementById('igp').addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
+ if(t.tagName==='A'){clearTimeout(stT);ig.story=-1;ig.sheet=null;return;}
+ if(d.ig){ig.story=-1;ig.sheet=null;clearTimeout(stT);ig.v=d.ig==='profile-reel'?'profile':d.ig;if(d.ig==='profile-reel')ig.tab='grid';igRender();$('#igsc').scrollTop=0;}
+ else if(d.story!==undefined){ig.story=+d.story;igRender();}
+ else if(d.sp){storyGo(+d.sp);}
+ else if(d.close){clearTimeout(stT);ig.story=-1;ig.sheet=null;igRender();}
+ else if(d.sheet){clearTimeout(stT);ig.story=-1;ig.sheet=+d.sheet;igRender();}
+ else if(d.tags){keepY(()=>ig.tagsOn[d.tags]=!ig.tagsOn[d.tags]);}
+ else if(d.dbl){if(POSTS[d.dbl].tags.length)keepY(()=>ig.tagsOn[d.dbl]=!ig.tagsOn[d.dbl]);}
+ else if(d.like){keepY(()=>ig.liked[d.like]=!ig.liked[d.like]);}
+ else if(d.save){keepY(()=>ig.saved[d.save]=!ig.saved[d.save]);}
+ else if(d.follow){ig.follow=!ig.follow;igRender();}
+ else if(d.tab){keepY(()=>ig.tab=d.tab);}
+ else if(d.post!==undefined){ig.post=+d.post;ig.v='post';igRender();$('#igsc').scrollTop=0;}
+ else if(d.qr){ig.msgs.push({m:'me',t:d.qr});igRender();setTimeout(()=>{ig.msgs.push(...botReply(d.qr));if(ig.v==='dm')igRender();},700);}});
+document.getElementById('igp').addEventListener('submit',e=>{e.preventDefault();const v=$('#dmi').value.trim();if(!v)return;ig.msgs.push({m:'me',t:v});igRender();setTimeout(()=>{ig.msgs.push(...botReply(v));if(ig.v==='dm'){igRender();$('#dmi').focus();}},700);});
+document.getElementById('igp').addEventListener('input',e=>{if(e.target.id==='igq'){ig.q=e.target.value;const pos=e.target.selectionStart;$('#igsc').innerHTML=igExplore();const n=$('#igq');n.focus();n.setSelectionRange(pos,pos);}});
+
+addEventListener('hashchange',route);save();route();
+}
+</script>
+</body>
+</html>
