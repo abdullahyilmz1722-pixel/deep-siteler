@@ -152,8 +152,8 @@ table.t th{font-size:12.5px;color:var(--muted);font-weight:700}
  .app{grid-template-columns:minmax(0,1fr)}
  .side{display:none}
  .mtop{display:flex;position:sticky;top:0;z-index:20;align-items:center;gap:10px;background:var(--deep);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
- .mtop img{height:36px;width:auto}.mtop b{font-size:15px}
- .mtop .x{margin-left:auto}
+ .mtop img{height:36px;width:auto}.mtop b{font-size:15px;flex:1}
+ .mtop .x{margin-left:8px}
  .main{padding:18px 14px calc(96px + env(safe-area-inset-bottom))}
  .top h1{font-size:28px}
  .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--paper);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
@@ -197,6 +197,7 @@ table.t th{font-size:12.5px;color:var(--muted);font-weight:700}
     <div class="field"><label for="lgPass">Şifre</label><input type="password" id="lgPass" autocomplete="current-password"></div>
     <p class="err" id="lgErr" role="alert"></p>
     <button class="btn gold" type="submit" id="lgBtn">Giriş Yap</button>
+    <button class="btn line" type="button" data-install style="width:100%;margin-top:10px"><svg class="ico"><use href="#i-install"/></svg>Uygulamayı indir (telefon / bilgisayar)</button>
   </form>
 </section>
 
@@ -204,9 +205,9 @@ table.t th{font-size:12.5px;color:var(--muted);font-weight:700}
   <aside class="side">
     <div class="brand"><img src="/img/logo-sm.webp" alt=""><b>Meşhur Sütlaç<small>Yönetim</small></b></div>
     <nav class="nav" id="nav"></nav>
-    <div class="me"><b id="meName"></b><span id="meRole"></span><br><button class="btn sm line" type="button" data-logout style="margin-top:10px">Çıkış Yap</button></div>
+    <div class="me"><button class="btn sm gold" type="button" data-install style="width:100%;margin-bottom:12px"><svg class="ico"><use href="#i-install"/></svg>Uygulamayı indir</button><b id="meName"></b><span id="meRole"></span><br><button class="btn sm line" type="button" data-logout style="margin-top:10px">Çıkış Yap</button></div>
   </aside>
-  <header class="mtop"><img src="/img/logo-sm.webp" alt=""><b id="mTitle">Özet</b><button class="btn sm line x" type="button" data-logout aria-label="Çıkış yap"><svg class="ico"><use href="#i-out"/></svg></button></header>
+  <header class="mtop"><img src="/img/logo-sm.webp" alt=""><b id="mTitle">Özet</b><button class="btn sm gold" type="button" data-install aria-label="Uygulamayı indir"><svg class="ico"><use href="#i-install"/></svg></button><button class="btn sm line x" type="button" data-logout aria-label="Çıkış yap"><svg class="ico"><use href="#i-out"/></svg></button></header>
   <main class="main" id="main"></main>
   <nav class="bnav" id="bnav" aria-label="Menü"></nav>
 </div>

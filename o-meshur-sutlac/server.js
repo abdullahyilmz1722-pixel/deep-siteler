@@ -103,11 +103,16 @@ function limited(key, max, ms) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, a] of hits) if (!a.some(t => now - t < 3600e3)) hits.delete(k); }, 600e3).unref();
 
+/* ---------- Canlı bildirim (sayfa yenilemeden) ---------- */
+const streams = new Set();
+function broadcast(type, data) { const msg = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`; for (const r of streams) { try { r.write(msg); } catch (e) { streams.delete(r); } } }
+setInterval(() => { for (const r of streams) { try { r.write(': ping\n\n'); } catch (e) { streams.delete(r); } } }, 25000).unref();
+
 /* ---------- Uygulama ---------- */
 const app = express();
 app.set('trust proxy', true);
 app.disable('x-powered-by');
-app.use(compression());
+app.use(compression({ filter: (req, res) => !req.path.startsWith('/api/admin/events') && compression.filter(req, res) }));
 app.use(express.json({ limit: '200kb' }));
 app.use((req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); res.set('Referrer-Policy', 'strict-origin-when-cross-origin'); next(); });
 
@@ -152,6 +157,7 @@ app.post('/api/orders', (req, res) => {
       .run(no, Date.now(), type, String(b.day), String(b.slot), pay, name, '0' + tel, mah, adr, clean(b.note, 200), JSON.stringify(items), total, g.region || g.city);
     return no;
   })();
+  broadcast('order', { no, type, name, total, created: Date.now() });
   res.json({ no, total, items });
 });
 
@@ -220,6 +226,12 @@ app.post('/api/auth/login', (req, res) => {
   if (!u || !bcrypt.compareSync(String(password || ''), u.pass)) return res.status(401).json({ error: 'Kullanıcı adı veya şifre hatalı.' });
   res.json({ token: token(u), user: { id: u.id, username: u.username, name: u.name, role: u.role } });
 });
+app.get('/api/admin/events', (req, res) => {
+  try { const t = jwt.verify(String(req.query.token || ''), SECRET); if (!db.prepare('SELECT 1 FROM users WHERE id=?').get(t.id)) throw 0; } catch (e) { return res.status(401).end(); }
+  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+  res.flushHeaders(); res.write('retry: 5000\n: hazir\n\n'); streams.add(res);
+  req.on('close', () => streams.delete(res));
+});
 app.use('/api/admin', auth);
 app.get('/api/admin/me', (req, res) => res.json(req.user));
 
@@ -264,7 +276,9 @@ app.patch('/api/admin/orders/:no', (req, res) => {
   if (![0, 1, 2, 3, 9].includes(s)) return res.status(400).json({ error: 'Geçersiz durum.' });
   const r = db.prepare('UPDATE orders SET status=? WHERE no=?').run(s, req.params.no);
   if (!r.changes) return res.status(404).json({ error: 'Sipariş bulunamadı.' });
-  res.json(rowOrder(db.prepare('SELECT * FROM orders WHERE no=?').get(req.params.no)));
+  const o = rowOrder(db.prepare('SELECT * FROM orders WHERE no=?').get(req.params.no));
+  broadcast('status', { no: o.no, status: o.status });
+  res.json(o);
 });
 
 /* Excel: muhasebe programına aktarılabilir satır satır sipariş dökümü */
@@ -355,20 +369,6 @@ app.get('/api/admin/subs/export.xlsx', async (req, res) => {
 });
 app.get('/api/admin/settings', (req, res) => res.json({ paketKapali: getSet('paketKapali', { day: '' }).day === trNow().date }));
 app.put('/api/admin/settings', (req, res) => { putSet('paketKapali', { day: req.body.paketKapali ? trNow().date : '' }); res.json({ paketKapali: !!req.body.paketKapali }); });
-app.get('/api/admin/users', (req, res) => res.json(db.prepare('SELECT id,username,name,role,created FROM users ORDER BY id').all()));
-app.post('/api/admin/users', adminOnly, (req, res) => {
-  const { username, password, name, role } = req.body || {};
-  const un = clean(username, 40).toLowerCase();
-  if (!/^[a-z0-9._-]{3,40}$/.test(un)) return res.status(400).json({ error: 'Kullanıcı adı en az 3 karakter olmalı; harf, rakam, nokta veya tire kullanın.' });
-  if (!pwOk(password)) return res.status(400).json({ error: 'Şifre en az 8 karakter olmalı.' });
-  if (db.prepare('SELECT 1 FROM users WHERE username=?').get(un)) return res.status(400).json({ error: 'Bu kullanıcı adı zaten var.' });
-  db.prepare('INSERT INTO users(username,name,pass,role,created) VALUES(?,?,?,?,?)').run(un, clean(name, 60) || un, bcrypt.hashSync(password, 10), role === 'admin' ? 'admin' : 'user', Date.now());
-  res.json({ ok: true });
-});
-app.delete('/api/admin/users/:id', adminOnly, (req, res) => {
-  if (+req.params.id === req.user.id) return res.status(400).json({ error: 'Kendi hesabınızı silemezsiniz.' });
-  db.prepare('DELETE FROM users WHERE id=?').run(+req.params.id); res.json({ ok: true });
-});
 app.put('/api/admin/password', (req, res) => {
   const { current, password } = req.body || {};
   const u = db.prepare('SELECT * FROM users WHERE id=?').get(req.user.id);

@@ -45,7 +45,7 @@ async function showLogin() {
   $('#app').hidden = true; $('#login').hidden = false;
   try { setupMode = (await api('/api/auth/state')).needsSetup; } catch (e) { setupMode = false; }
   $('#lgTitle').textContent = setupMode ? 'İlk kurulum' : 'Yönetim Girişi';
-  $('#lgSub').textContent = setupMode ? 'Yönetici hesabınızı oluşturun. Diğer kullanıcıları içeriden eklersiniz.' : 'Kullanıcı adınız ve şifrenizle giriş yapın.';
+  $('#lgSub').textContent = setupMode ? 'Uygulamanın kullanıcı adı ve şifresini belirleyin. Aynı bilgilerle birden fazla kişi, farklı cihazlardan aynı anda girebilir.' : 'Kullanıcı adınız ve şifrenizle giriş yapın.';
   $('#lgNameF').hidden = !setupMode; $('#lgBtn').textContent = setupMode ? 'Hesabı Oluştur' : 'Giriş Yap';
   $('#lgPass').autocomplete = setupMode ? 'new-password' : 'current-password';
   setTimeout(() => (setupMode ? $('#lgName') : $('#lgUser')).focus(), 50);
@@ -58,7 +58,7 @@ $('#loginForm').addEventListener('submit', async e => {
     TOKEN = r.token; ls.set('ms_token', TOKEN); $('#lgPass').value = ''; start();
   } catch (x) { err.textContent = x.message; } finally { btn.disabled = false; }
 });
-function logout() { TOKEN = null; ME = null; ls.set('ms_token', null); clearInterval(poll); showLogin(); }
+function logout() { TOKEN = null; ME = null; ls.set('ms_token', null); clearInterval(poll); try { es && es.close(); } catch (e) {} clearTimeout(esRetry); showLogin(); }
 document.addEventListener('click', e => { if (e.target.closest('[data-logout]')) logout(); });
 
 /* ---------- Menü ---------- */
@@ -113,7 +113,7 @@ let of = { status: 'acik', type: '', q: '', from: '', to: '' }, orders = [];
 const qs = () => new URLSearchParams(Object.entries(of).filter(([k, v]) => v)).toString();
 async function siparisler() {
   main().innerHTML = `
-  <div class="top"><div><h1>Siparişler</h1><p class="sub">Yeni siparişler 30 saniyede bir kendiliğinden yenilenir.</p></div>
+  <div class="top"><div><h1>Siparişler</h1><p class="sub">Yeni siparişler sayfa yenilemeden anında burada görünür.</p></div>
    <div class="acts"><button class="btn gold" type="button" id="xAll">${ico('dl')}Listeyi Excel indir</button></div></div>
   <div class="filters">
    <div class="chips" id="fSt">${[['acik', 'Açık'], ['tamam', 'Teslim edilen'], ['iptal', 'İptal'], ['', 'Tümü']].map(([k, t]) => `<button type="button" data-s="${k}" class="${of.status === k ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -158,14 +158,28 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) download(`/api/admin/orders/${encodeURIComponent(b.dataset.x)}/export.xlsx`, `siparis-${b.dataset.x}.xlsx`); });
 
-/* Yeni sipariş takibi: rozet, ses, bildirim */
-let poll, lastNew = null;
+/* Yeni sipariş takibi: canlı bağlantı + yedek olarak 30 sn'de bir kontrol */
+let poll, lastNew = null, es = null, esRetry;
+function live() {
+  if (!TOKEN || !('EventSource' in window)) return;
+  try { es && es.close(); } catch (e) {}
+  es = new EventSource('/api/admin/events?token=' + encodeURIComponent(TOKEN));
+  es.addEventListener('order', e => { const d = JSON.parse(e.data); newOrder(d); });
+  es.addEventListener('status', () => { refreshCount(true); if (view === 'siparisler') loadOrders(); });
+  es.onerror = () => { es.close(); clearTimeout(esRetry); esRetry = setTimeout(live, 5000); };
+}
+function newOrder(d) {
+  toast(`Yeni sipariş: ${d.no}${d.name ? ' · ' + d.name : ''}`); beep();
+  if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('Yeni sipariş geldi', { body: `${d.no} · ${d.name || ''}${d.total ? ' · ' + tl(d.total) : ''}`, icon: '/panel/icon-192.png', tag: d.no, renotify: true })).catch(() => {});
+  if (view === 'siparisler') loadOrders(); else if (view === 'ozet') ozet();
+  refreshCount(true);
+}
 function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.18, c.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + .15); o.start(c.currentTime + t); o.stop(c.currentTime + t + .16); }); } catch (e) {} }
-async function refreshCount() {
+async function refreshCount(silent) {
   try {
     const s = await api('/api/admin/stats?days=1');
     openCount = s.orders.open;
-    if (lastNew !== null && s.orders.newCount > lastNew) {
+    if (!silent && lastNew !== null && s.orders.newCount > lastNew) {
       const n = s.orders.newCount - lastNew; toast(`${n} yeni sipariş geldi`); beep();
       if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('Yeni sipariş', { body: `${n} yeni sipariş geldi`, icon: '/panel/icon-192.png', tag: 'siparis' })).catch(() => {});
       if (view === 'siparisler') loadOrders();
@@ -237,41 +251,46 @@ async function bulten() {
 
 /* ---------- Ayarlar ---------- */
 let installEvt = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (view === 'ayarlar') ayarlar(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installUI(); if (view === 'ayarlar') ayarlar(); });
+addEventListener('appinstalled', () => { installEvt = null; installUI(); toast('Uygulama yüklendi'); });
+function installUI() {
+  const show = !standalone();
+  $$('[data-install]').forEach(b => { b.hidden = !show; });
+}
+async function doInstall() {
+  if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; installUI(); return; }
+  const m = document.createElement('div'); m.className = 'modal';
+  const and = /Android/i.test(navigator.userAgent);
+  m.innerHTML = `<div class="box"><h2>Uygulamayı indir</h2>${isIOS ? '<p>1. Bu sayfayı <b>Safari</b> ile açın.</p><p>2. Alttaki <b>Paylaş</b> düğmesine dokunun.</p><p>3. <b>Ana Ekrana Ekle</b>\'yi seçin.</p>' : and ? '<p>1. Bu sayfayı <b>Chrome</b> ile açın.</p><p>2. Sağ üstteki <b>⋮</b> menüsüne dokunun.</p><p>3. <b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>\'yi seçin.</p>' : '<p>1. Bu sayfayı <b>Chrome</b> ya da <b>Edge</b> ile açın.</p><p>2. Adres çubuğunun sağındaki <b>yükle</b> simgesine tıklayın.</p><p>3. <b>Yükle</b>\'ye basın. Uygulama masaüstünüze ve başlat menüsüne eklenir.</p>'}<div class="mfoot"><button class="btn" type="button">Tamam</button></div></div>`;
+  m.querySelectorAll('p').forEach(p => p.style.margin = '0 0 10px'); document.body.appendChild(m);
+  m.onclick = e => { if (e.target === m || e.target.closest('button')) m.remove(); };
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-install]')) doInstall(); });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 async function ayarlar() {
-  let st = { paketKapali: false }, users = [];
-  try { [st, users] = await Promise.all([api('/api/admin/settings'), api('/api/admin/users')]); } catch (e) {}
+  let st = { paketKapali: false };
+  try { st = await api('/api/admin/settings'); } catch (e) {}
   if (view !== 'ayarlar') return;
   const notif = 'Notification' in window ? Notification.permission : 'yok';
   main().innerHTML = `
-  <div class="top"><div><h1>Ayarlar</h1><p class="sub">${esc(ME.name)} (${ME.role === 'admin' ? 'Yönetici' : 'Kullanıcı'})</p></div></div>
+  <div class="top"><div><h1>Ayarlar</h1><p class="sub">Bu kullanıcı adı ve şifreyle birden fazla cihazdan aynı anda girilebilir.</p></div></div>
   <div class="grid2" style="margin-top:0">
    <div class="panel"><h2>Bugün</h2>
     <div class="setrow"><div><b>Paket servisi bugün kapat</b><p>Açıkken müşteriler bugün için paket sipariş veremez, gel-al devam eder. Gece kendiliğinden açılır.</p></div><label class="switch"><input type="checkbox" id="sPk" ${st.paketKapali ? 'checked' : ''} aria-label="Paket servisi bugün kapat"><span></span></label></div>
     <div class="setrow"><div><b>Yeni sipariş bildirimi</b><p>${notif === 'granted' ? 'Açık. Yeni sipariş gelince bu cihaza bildirim gelir.' : notif === 'denied' ? 'Tarayıcı ayarlarından engellenmiş.' : notif === 'yok' ? 'Bu cihaz bildirimleri desteklemiyor.' : 'Yeni sipariş gelince bu cihaza bildirim gelsin.'}</p></div>${notif === 'default' ? `<button class="btn sm" type="button" id="sNo">${ico('bell')}Aç</button>` : ''}</div>
-    <div class="setrow"><div><b>Uygulamayı yükle</b><p>${standalone() ? 'Uygulama bu cihaza yüklü.' : isIOS ? 'Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye dokunun.' : installEvt ? 'Bu cihaza uygulama olarak yükleyin.' : 'Tarayıcı menüsünden "Uygulamayı yükle" ya da "Ana ekrana ekle"yi seçin.'}</p></div>${installEvt && !standalone() ? `<button class="btn sm gold" type="button" id="sIn">${ico('install')}Yükle</button>` : ''}</div>
+    <div class="setrow"><div><b>Uygulamayı yükle</b><p>${standalone() ? 'Uygulama bu cihaza yüklü.' : isIOS ? 'Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye dokunun.' : installEvt ? 'Bu cihaza uygulama olarak yükleyin.' : 'Tarayıcı menüsünden "Uygulamayı yükle" ya da "Ana ekrana ekle"yi seçin.'}</p></div>${!standalone() ? `<button class="btn sm gold" type="button" data-install>${ico('install')}İndir</button>` : ''}</div>
    </div>
-   <div class="panel"><h2>Şifremi değiştir</h2>
+   <div class="panel"><h2>Şifreyi değiştir</h2>
     <form id="pwF" novalidate><div class="field"><label for="pw0">Mevcut şifre</label><input type="password" id="pw0" autocomplete="current-password"></div>
     <div class="field"><label for="pw1">Yeni şifre (en az 8 karakter)</label><input type="password" id="pw1" autocomplete="new-password"></div>
     <p class="err" id="pwE"></p><button class="btn" type="submit">Şifreyi değiştir</button></form>
    </div>
-  </div>
-  <div class="panel" style="margin-top:14px"><h2>Kullanıcılar</h2>
-   <table class="t"><thead><tr><th>Ad</th><th>Kullanıcı adı</th><th>Yetki</th><th></th></tr></thead><tbody>${users.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${u.role === 'admin' ? 'Yönetici' : 'Kullanıcı'}</td><td style="text-align:right">${ME.role === 'admin' && u.id !== ME.id ? `<button class="btn sm red" type="button" data-ud="${u.id}">Sil</button>` : ''}</td></tr>`).join('')}</tbody></table>
-   ${ME.role === 'admin' ? `<form id="uF" novalidate style="margin-top:16px"><h3 style="font-size:18px;margin-bottom:10px">Yeni kullanıcı ekle</h3>
-    <div class="two"><div class="field"><label for="uN">Ad soyad</label><input type="text" id="uN"></div><div class="field"><label for="uU">Kullanıcı adı</label><input type="text" id="uU" autocapitalize="none" spellcheck="false" placeholder="örn. ayse"></div></div>
-    <div class="two"><div class="field"><label for="uP">Şifre (en az 8 karakter)</label><input type="password" id="uP" autocomplete="new-password"></div><div class="field"><label for="uR">Yetki</label><select id="uR"><option value="user">Kullanıcı (sipariş ve ürün)</option><option value="admin">Yönetici (kullanıcı da ekler)</option></select></div></div>
-    <p class="err" id="uE"></p><button class="btn gold" type="submit">${ico('plus')}Kullanıcı ekle</button></form>` : '<p style="color:var(--muted);font-size:13.5px;margin-top:10px">Kullanıcı eklemek için yönetici yetkisi gerekir.</p>'}
   </div>`;
   $('#sPk').onchange = async e => { try { await api('/api/admin/settings', { method: 'PUT', json: { paketKapali: e.target.checked } }); toast(e.target.checked ? 'Bugün paket servis kapatıldı' : 'Paket servis açıldı'); } catch (x) { toast(x.message); e.target.checked = !e.target.checked; } };
   const no = $('#sNo'); if (no) no.onclick = async () => { await Notification.requestPermission(); ayarlar(); };
-  const inb = $('#sIn'); if (inb) inb.onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; ayarlar(); };
-  $('#pwF').onsubmit = async e => { e.preventDefault(); $('#pwE').textContent = ''; try { await api('/api/admin/password', { method: 'PUT', json: { current: $('#pw0').value, password: $('#pw1').value } }); toast('Şifreniz değiştirildi'); $('#pw0').value = $('#pw1').value = ''; } catch (x) { $('#pwE').textContent = x.message; } };
-  const uf = $('#uF'); if (uf) uf.onsubmit = async e => { e.preventDefault(); $('#uE').textContent = ''; try { await api('/api/admin/users', { method: 'POST', json: { name: $('#uN').value, username: $('#uU').value, password: $('#uP').value, role: $('#uR').value } }); toast('Kullanıcı eklendi'); ayarlar(); } catch (x) { $('#uE').textContent = x.message; } };
-  $$('[data-ud]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Emin misiniz?'; return; } try { await api('/api/admin/users/' + b.dataset.ud, { method: 'DELETE' }); toast('Kullanıcı silindi'); ayarlar(); } catch (x) { toast(x.message); } });
+  
+  $('#pwF').onsubmit = async e => { e.preventDefault(); $('#pwE').textContent = ''; try { await api('/api/admin/password', { method: 'PUT', json: { current: $('#pw0').value, password: $('#pw1').value } }); toast('Şifre değiştirildi. Diğer cihazlar açık kalır.'); $('#pw0').value = $('#pw1').value = ''; } catch (x) { $('#pwE').textContent = x.message; } };
 }
 
 /* ---------- Başlat ---------- */
@@ -279,10 +298,11 @@ async function start() {
   if (!TOKEN) return showLogin();
   try { ME = await api('/api/admin/me'); } catch (e) { return showLogin(); }
   $('#login').hidden = true; $('#app').hidden = false;
-  $('#meName').textContent = ME.name; $('#meRole').textContent = ME.role === 'admin' ? 'Yönetici' : 'Kullanıcı';
+  $('#meName').textContent = ME.name; $('#meRole').textContent = 'Yönetim';
   go(location.hash.slice(1) || 'ozet');
-  clearInterval(poll); refreshCount(); poll = setInterval(refreshCount, 30000);
+  clearInterval(poll); refreshCount(true); poll = setInterval(refreshCount, 30000); live();
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/panel/sw.js', { scope: '/panel/' }).catch(() => {});
+installUI();
 start();
 })();

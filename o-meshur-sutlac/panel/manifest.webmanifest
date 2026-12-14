@@ -3,6 +3,7 @@
   "short_name": "Sütlaç Yönetim",
   "description": "O Meşhur Sütlaç siparişler, ürünler ve site ziyaretleri",
   "lang": "tr",
+  "id": "/panel/",
   "start_url": "/panel/",
   "scope": "/panel/",
   "display": "standalone",
