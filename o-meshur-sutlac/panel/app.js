@@ -62,7 +62,7 @@ function logout() { TOKEN = null; ME = null; ls.set('ms_token', null); clearInte
 document.addEventListener('click', e => { if (e.target.closest('[data-logout]')) logout(); });
 
 /* ---------- Menü ---------- */
-const VIEWS = [['ozet', 'Özet', 'home'], ['siparisler', 'Siparişler', 'bag'], ['urunler', 'Ürünler', 'box'], ['bulten', 'E-bülten', 'mail'], ['ayarlar', 'Ayarlar', 'gear']];
+const VIEWS = [['ozet', 'Özet', 'home'], ['siparisler', 'Siparişler', 'bag'], ['urunler', 'Ürünler', 'box'], ['ayarlar', 'Ayarlar', 'gear']];
 let openCount = 0;
 function renderNav() {
   const b = k => k === 'siparisler' && openCount ? `<i>${openCount}</i>` : '';
@@ -74,7 +74,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-v]')
 function go(v) { if (!VIEWS.some(x => x[0] === v)) v = 'ozet'; view = v; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); renderNav(); render(); scrollTo(0, 0); }
 const main = () => $('#main');
 const loading = () => { main().innerHTML = `<div class="empty"><span class="spin"></span></div>`; };
-function render() { ({ ozet, siparisler, urunler, bulten, ayarlar })[view](); }
+function render() { ({ ozet, siparisler, urunler, ayarlar })[view](); }
 
 /* ---------- Özet ---------- */
 let period = 30;
