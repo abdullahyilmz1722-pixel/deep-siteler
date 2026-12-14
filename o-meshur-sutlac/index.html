@@ -1060,7 +1060,7 @@ addEventListener('hashchange',route);
 
 /* ---- Kaydırmalı giriş ---- */
 const hero=$('#anasayfa'),stage=$('#stage'),layers=$$('.scene-bg',stage),texts=$$('.scene-text',stage),dots=$$('.dots button',stage),vids=$$('video',stage);
-let cur=0,heroOn=true,raf=0;const mobHero=matchMedia('(max-width:900px)');
+let cur=0,heroOn=true,raf=0;const mobHero={matches:true};
 function heroTick(){raf=0;if($('#home').hidden)return;const r=hero.getBoundingClientRect();const total=hero.offsetHeight-stage.offsetHeight;const p=Math.min(1,Math.max(0,-r.top/(total||1)));stage.style.setProperty('--p',p.toFixed(4));
  const i=Math.min(3,Math.floor(p*4));if(i!==cur){cur=i;layers.forEach((l,k)=>l.classList.toggle('on',k===i));texts.forEach((t,k)=>t.classList.toggle('on',k===i));dots.forEach((d,k)=>d.classList.toggle('on',k===i))}
  playActive()}
@@ -1081,21 +1081,26 @@ renderStars();renderOthers();renderCart();liveStatus();setInterval(liveStatus,60
 })();
 </script>
 <style>
-/* Telefon girişi: kaydırma efekti yok, sabit video ve yazı */
+/* Giriş: kaydırma efekti yok, sabit video ve yazı (tüm ekranlar) */
+.hero{height:auto}
+.stage{position:relative;top:0;height:calc(100vh - var(--hh));height:calc(100svh - var(--hh));min-height:560px}
+.scene-bg[data-i="1"],.scene-bg[data-i="2"],.scene-bg[data-i="3"],.pot,.dots,.prog,.hint{display:none!important}
+.scene-bg[data-i="0"]{opacity:1!important}
+.scene-bg video{transform:none}
+.stage-in{display:flex;flex-direction:column;justify-content:center}
+.copy-col{padding:0;height:auto;max-width:640px}
+.copy-col .copy{min-height:0!important}
+.scene-text{display:none}
+.scene-text:first-child{display:block;position:relative;opacity:1;transform:none}
+.scene-text:first-child h2{font-size:clamp(52px,5.6vw,84px);max-width:11ch}
+.scene-text:first-child p{display:block;font-size:20px;margin-top:18px;max-width:42ch;text-wrap:pretty}
+.copy-col .ctas{margin-top:30px}
 @media (max-width:900px){
- .hero{height:auto}
- .stage{position:relative;top:0;height:calc(100vh - var(--hh));height:calc(100svh - var(--hh));min-height:520px}
- .scene-bg[data-i="1"],.scene-bg[data-i="2"],.scene-bg[data-i="3"],.pot,.dots,.prog,.hint{display:none!important}
- .scene-bg[data-i="0"]{opacity:1!important}
- .scene-bg video{transform:none}
+ .stage{min-height:520px}
  .shade{background:linear-gradient(180deg,rgba(8,18,48,.25) 0%,rgba(8,18,48,.35) 40%,rgba(8,18,48,.88) 100%)}
- .stage-in{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:max(36px,6svh)}
- .copy-col{padding:0;height:auto}
- .copy-col .copy{min-height:0!important}
- .scene-text{display:none}
- .scene-text:first-child{display:block;position:relative;opacity:1;transform:none}
+ .stage-in{justify-content:flex-end;padding-bottom:max(36px,6svh)}
  .scene-text:first-child h2{font-size:42px;max-width:10ch}
- .scene-text:first-child p{display:block;font-size:16px;margin-top:12px}
+ .scene-text:first-child p{font-size:16px;margin-top:12px}
  .copy-col .ctas{margin-top:22px}
 }
 
