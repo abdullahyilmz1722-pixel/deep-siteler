@@ -44,6 +44,7 @@ h1,h2,h3,.serif{font-family:'DM Serif Display',Georgia,serif;font-weight:400;lin
 section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
 @media (max-width:640px){body{font-size:16px}.wrap{padding:0 18px}:root{--hh:64px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto!important}}
+
 </style>
 </head>
 <body>
@@ -382,7 +383,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
 .mini .ph .ico{width:56px;height:56px;color:var(--gold);stroke-width:1.2}
 .mini .ph.dark{background:var(--navy)}
 .mini .in{padding:16px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
-.mini h3{font-family:'Figtree',sans-serif;font-weight:700;font-size:17px;line-height:1.3}
+.mini h3{font-family:'Figtree',sans-serif;font-weight:700;font-size:17px;line-height:1.3;text-wrap:pretty}
 .mini h3 a{text-decoration:none}
 .mini p{font-size:14px;color:var(--muted)}
 .mini .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
@@ -437,7 +438,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
       <div class="d-card a">
         <svg class="ico"><use href="#i-store"/></svg>
         <h3>Gel-Al</h3>
-        <span class="t">Pazartesi–Cumartesi, 09:00–20:30</span>
+        <span class="t">Pazartesi–Cumartesi, <span style="white-space:nowrap">09:00–20:30</span></span>
         <ul>
           <li><svg class="ico"><use href="#i-check"/></svg>Siparişinizi verin, seçtiğiniz saatte hazır olsun.</li>
           <li><svg class="ico"><use href="#i-check"/></svg>Sıra beklemeden mağazadan teslim alın.</li>
@@ -448,7 +449,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
       <div class="d-card b">
         <svg class="ico"><use href="#i-truck"/></svg>
         <h3>Paket Servis</h3>
-        <span class="t">Her akşam 17:00–20:00</span>
+        <span class="t">Her akşam <span style="white-space:nowrap">17:00–20:00</span></span>
         <ul>
           <li><svg class="ico"><use href="#i-check"/></svg>Gün içinde verdiğiniz sipariş akşam kapınızda.</li>
           <li><svg class="ico"><use href="#i-check"/></svg>Teslimat saat aralığını siparişte siz seçersiniz.</li>
@@ -545,7 +546,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
 .ct-item a{font-weight:700;text-decoration:none;color:var(--navy)}
 .ct-item small{display:block;color:var(--muted);font-size:15px}
 .hrs{width:100%;border-collapse:collapse;font-size:15px;margin-top:4px}
-.hrs td{padding:4px 0;border-bottom:1px dashed var(--line)}.hrs td:last-child{text-align:right;font-weight:700}
+.hrs td{padding:4px 0;border-bottom:1px dashed var(--line)}.hrs td:last-child{white-space:nowrap;padding-left:10px}.hrs td:last-child{text-align:right;font-weight:700}
 @media (max-width:900px){.ct-grid{grid-template-columns:minmax(0,1fr)}.contact{padding:72px 0}.ct-map{min-height:280px;padding:22px}}
 </style>
 <section class="contact" id="iletisim">
@@ -823,19 +824,19 @@ const ico=n=>`<svg class="ico"><use href="#i-${n}"/></svg>`;
 
 /* ---- Ürünler (fiyatlar yönetim panelinden girilir) ---- */
 const BASE=[
- {id:'guvec-sutlac',cat:'Sütlaç',star:1,name:'Güveç Sütlaç',price:250,img:'img/guvec-sutlac.jpg',unit:'250 g, toprak güveçte',desc:'Organik sütten, toprak güveçte fırınlanır. Üstü kızarık, içi ipek kıvamında.'},
- {id:'folyo-sutlac',cat:'Sütlaç',star:1,name:'Folyo Paket Sütlaç',price:150,img:'img/folyo-sutlac.jpg',unit:'250 g, folyo pakette',desc:'Güvecindeki lezzetin aynısı, taşıması kolay folyo pakette.'},
- {id:'kasar-1kg',cat:'Peynir',name:'Menekşe Taze Kaşar 1 kg',price:750,img:'img/kasar-1kg.jpg',desc:'Kahvaltı ve tostun vazgeçilmezi, 1 kg blok.'},
- {id:'kasar-400',cat:'Peynir',name:'Menekşe Taze Kaşar 400 g',price:350,img:'img/kasar-400.jpg',desc:'Taze kaşar, 400 g yuvarlak paket.'},
- {id:'tel-peyniri',cat:'Peynir',name:'Menekşe Tel Peyniri 500 g',price:400,img:'img/tel-peyniri.jpg',desc:'Lif lif ayrılan, yarım yağlı tel peyniri.'},
- {id:'abaza-peyniri',cat:'Peynir',name:'Menekşe Abaza Peyniri 500 g',price:400,img:'img/abaza-peyniri.jpg',desc:'Yumuşak dokulu geleneksel Abaza peyniri.'},
- {id:'cerkez-peyniri',cat:'Peynir',name:'Menekşe Çerkez Peyniri 400 g',price:400,img:'img/cerkez-400.jpg',desc:'Hafif tuzlu, yumuşak Çerkez peyniri.'},
- {id:'dil-peyniri',cat:'Peynir',name:'Menekşe Dil Peyniri 350 g',price:300,img:'img/dil-peyniri.jpg',desc:'Uzayan, katmanlı dil peyniri.'},
- {id:'isli-peynir',cat:'Peynir',name:'İsli Peynir 300 g',price:300,img:'img/isli-peynir.jpg',desc:'Hafif isli aromasıyla.'},
- {id:'orgu-peyniri',cat:'Peynir',name:'Menekşe Örgü Peyniri 250 g',price:150,img:'img/orgu-peyniri.jpg',desc:'Elde örülen, kahvaltılık örgü peyniri.'},
- {id:'tereyagi',cat:'Tereyağı',name:'Menekşe Tereyağı 500 g',price:400,img:'img/tereyagi.jpg',desc:'Kahvaltıya ve yemeğe, 500 g.'},
- {id:'comlek-yogurt',cat:'Yoğurt',name:'Menekşe Çömlek Yoğurt 800 g',price:300,img:'img/comlek-yogurt.jpg',desc:'Toprak çömlekte mayalanmış yoğurt.'},
- {id:'tava-yogurt',cat:'Yoğurt',name:'Menekşe Tava Yoğurt 2 kg',price:300,img:'img/yogurt.jpg',desc:'Kalabalık sofralar için 2 kg tava yoğurt.'}
+ {id:'guvec-sutlac',cat:'Sütlaç',star:1,name:'Güveç Sütlaç',price:250,img:'img/guvec-sutlac.jpg',unit:'250\u00a0g, toprak güveçte',desc:'Organik sütten, toprak güveçte fırınlanır. Üstü kızarık, içi ipek kıvamında.'},
+ {id:'folyo-sutlac',cat:'Sütlaç',star:1,name:'Folyo Paket Sütlaç',price:150,img:'img/folyo-sutlac.jpg',unit:'250\u00a0g, folyo pakette',desc:'Güvecindeki lezzetin aynısı, taşıması kolay folyo pakette.'},
+ {id:'kasar-1kg',cat:'Peynir',name:'Menekşe Taze Kaşar 1\u00a0kg',price:750,img:'img/kasar-1kg.jpg',desc:'Kahvaltı ve tostun vazgeçilmezi, 1\u00a0kg blok.'},
+ {id:'kasar-400',cat:'Peynir',name:'Menekşe Taze Kaşar 400\u00a0g',price:350,img:'img/kasar-400.jpg',desc:'Taze kaşar, 400\u00a0g yuvarlak paket.'},
+ {id:'tel-peyniri',cat:'Peynir',name:'Menekşe Tel Peyniri 500\u00a0g',price:400,img:'img/tel-peyniri.jpg',desc:'Lif lif ayrılan, yarım yağlı tel peyniri.'},
+ {id:'abaza-peyniri',cat:'Peynir',name:'Menekşe Abaza Peyniri 500\u00a0g',price:400,img:'img/abaza-peyniri.jpg',desc:'Yumuşak dokulu geleneksel Abaza peyniri.'},
+ {id:'cerkez-peyniri',cat:'Peynir',name:'Menekşe Çerkez Peyniri 400\u00a0g',price:400,img:'img/cerkez-400.jpg',desc:'Hafif tuzlu, yumuşak Çerkez peyniri.'},
+ {id:'dil-peyniri',cat:'Peynir',name:'Menekşe Dil Peyniri 350\u00a0g',price:300,img:'img/dil-peyniri.jpg',desc:'Uzayan, katmanlı dil peyniri.'},
+ {id:'isli-peynir',cat:'Peynir',name:'İsli Peynir 300\u00a0g',price:300,img:'img/isli-peynir.jpg',desc:'Hafif isli aromasıyla.'},
+ {id:'orgu-peyniri',cat:'Peynir',name:'Menekşe Örgü Peyniri 250\u00a0g',price:150,img:'img/orgu-peyniri.jpg',desc:'Elde örülen, kahvaltılık örgü peyniri.'},
+ {id:'tereyagi',cat:'Tereyağı',name:'Menekşe Tereyağı 500\u00a0g',price:400,img:'img/tereyagi.jpg',desc:'Kahvaltıya ve yemeğe, 500\u00a0g.'},
+ {id:'comlek-yogurt',cat:'Yoğurt',name:'Menekşe Çömlek Yoğurt 800\u00a0g',price:300,img:'img/comlek-yogurt.jpg',desc:'Toprak çömlekte mayalanmış yoğurt.'},
+ {id:'tava-yogurt',cat:'Yoğurt',name:'Menekşe Tava Yoğurt 2\u00a0kg',price:300,img:'img/yogurt.jpg',desc:'Kalabalık sofralar için 2\u00a0kg tava yoğurt.'}
 ];
 let adm=store.get('ms_admin',{}); // {id:{price,off}}
 let set=store.get('ms_set',{paketKapali:false});
@@ -1079,5 +1080,23 @@ addEventListener('resize',sizeCopy);document.fonts&&document.fonts.ready.then(si
 renderStars();renderOthers();renderCart();liveStatus();setInterval(liveStatus,60000);sizeCopy();route();
 })();
 </script>
+<style>
+/* Telefon: biraz daha küçük yazılar, birimler satır sonunda kopmaz */
+@media (max-width:640px){
+ body{font-size:15.5px}
+ .s-head h2{font-size:36px}.s-head p{font-size:16px}
+ .star h3{font-size:24px}.star p{font-size:14.5px}.star .price{font-size:20px}
+ .r-head h2,.how h2,.deliv h2{font-size:30px}.o-head h2,.chan h2,.gal h2,.contact h2{font-size:30px}
+ .steps b{font-size:18px}.steps span,.d-card li{font-size:15px}.d-card h3{font-size:28px}.d-card .t{font-size:17px}
+ .fact b{font-size:16px}.fact span{font-size:14px}
+ .mini h3{font-size:15px;line-height:1.3}.mini p{font-size:13px;line-height:1.45}.mini .price{font-size:16px}
+ .addmini{min-height:36px;padding:0 13px;font-size:13px}
+ .chips button{min-height:36px;padding:0 14px;font-size:14px}
+ .ci b,.sum li span{font-size:14.5px}
+ .pd h1{font-size:34px}.pd p{font-size:16px}
+}
+@media (max-width:380px){.mini .ph{width:100px}.mini h3{font-size:14.5px}}
+
+</style>
 </body>
 </html>
