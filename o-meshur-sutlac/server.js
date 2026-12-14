@@ -1,0 +1,387 @@
+'use strict';
+/* O Meşhur Sütlaç: web sitesi + yönetim uygulaması sunucusu */
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const express = require('express');
+const compression = require('compression');
+const Database = require('better-sqlite3');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const multer = require('multer');
+const sharp = require('sharp');
+const ExcelJS = require('exceljs');
+const geoip = require('geoip-lite');
+
+const PORT = process.env.PORT || 3000;
+const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
+const UPLOADS = path.join(DATA, 'uploads');
+fs.mkdirSync(UPLOADS, { recursive: true });
+
+/* ---------- Veritabanı ---------- */
+const db = new Database(path.join(DATA, 'meshur.db'));
+db.pragma('journal_mode = WAL');
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, name TEXT, pass TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'user', created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS products (id TEXT PRIMARY KEY, cat TEXT NOT NULL, name TEXT NOT NULL, unit TEXT, descr TEXT, price REAL, img TEXT, star INTEGER DEFAULT 0, off INTEGER DEFAULT 0, sort INTEGER DEFAULT 0, active INTEGER DEFAULT 1, updated INTEGER);
+CREATE TABLE IF NOT EXISTS orders (no TEXT PRIMARY KEY, created INTEGER NOT NULL, type TEXT, day TEXT, slot TEXT, pay TEXT, name TEXT, tel TEXT, mah TEXT, adr TEXT, note TEXT, items TEXT, total REAL, status INTEGER DEFAULT 0, city TEXT);
+CREATE TABLE IF NOT EXISTS subs (email TEXT PRIMARY KEY, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS visits (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, day TEXT NOT NULL, vid TEXT, path TEXT, ref TEXT, country TEXT, region TEXT, city TEXT, device TEXT);
+CREATE INDEX IF NOT EXISTS visits_day ON visits(day);
+CREATE INDEX IF NOT EXISTS orders_created ON orders(created);
+CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
+`);
+const getSet = (k, d) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r ? JSON.parse(r.v) : d; };
+const putSet = (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
+let SECRET = getSet('jwt_secret', null);
+if (!SECRET) { SECRET = crypto.randomBytes(48).toString('hex'); putSet('jwt_secret', SECRET); }
+
+/* İlk açılışta ürün listesi (fiyatlar KDV dahil) */
+if (!db.prepare('SELECT COUNT(*) c FROM products').get().c) {
+  const seed = [
+    ['guvec-sutlac', 'Sütlaç', 'Güveç Sütlaç', '250 g, toprak güveçte', 'Organik sütten, toprak güveçte fırınlanır. Üstü kızarık, içi ipek kıvamında.', 250, 'img/guvec-sutlac.jpg', 1],
+    ['folyo-sutlac', 'Sütlaç', 'Folyo Paket Sütlaç', '250 g, folyo pakette', 'Güvecindeki lezzetin aynısı, taşıması kolay folyo pakette.', 150, 'img/folyo-sutlac.jpg', 1],
+    ['kasar-1kg', 'Peynir', 'Menekşe Taze Kaşar 1 kg', '', 'Kahvaltı ve tostun vazgeçilmezi, 1 kg blok.', 750, 'img/kasar-1kg.jpg', 0],
+    ['kasar-400', 'Peynir', 'Menekşe Taze Kaşar 400 g', '', 'Taze kaşar, 400 g yuvarlak paket.', 350, 'img/kasar-400.jpg', 0],
+    ['tel-peyniri', 'Peynir', 'Menekşe Tel Peyniri 500 g', '', 'Lif lif ayrılan, yarım yağlı tel peyniri.', 400, 'img/tel-peyniri.jpg', 0],
+    ['abaza-peyniri', 'Peynir', 'Menekşe Abaza Peyniri 500 g', '', 'Yumuşak dokulu geleneksel Abaza peyniri.', 400, 'img/abaza-peyniri.jpg', 0],
+    ['cerkez-peyniri', 'Peynir', 'Menekşe Çerkez Peyniri 400 g', '', 'Hafif tuzlu, yumuşak Çerkez peyniri.', 400, 'img/cerkez-400.jpg', 0],
+    ['dil-peyniri', 'Peynir', 'Menekşe Dil Peyniri 350 g', '', 'Uzayan, katmanlı dil peyniri.', 300, 'img/dil-peyniri.jpg', 0],
+    ['isli-peynir', 'Peynir', 'İsli Peynir 300 g', '', 'Hafif isli aromasıyla.', 300, 'img/isli-peynir.jpg', 0],
+    ['orgu-peyniri', 'Peynir', 'Menekşe Örgü Peyniri 250 g', '', 'Elde örülen, kahvaltılık örgü peyniri.', 150, 'img/orgu-peyniri.jpg', 0],
+    ['tereyagi', 'Tereyağı', 'Menekşe Tereyağı 500 g', '', 'Kahvaltıya ve yemeğe, 500 g.', 400, 'img/tereyagi.jpg', 0],
+    ['comlek-yogurt', 'Yoğurt', 'Menekşe Çömlek Yoğurt 800 g', '', 'Toprak çömlekte mayalanmış yoğurt.', 300, 'img/comlek-yogurt.jpg', 0],
+    ['tava-yogurt', 'Yoğurt', 'Menekşe Tava Yoğurt 2 kg', '', 'Kalabalık sofralar için 2 kg tava yoğurt.', 300, 'img/yogurt.jpg', 0]
+  ];
+  const ins = db.prepare('INSERT INTO products(id,cat,name,unit,descr,price,img,star,sort,updated) VALUES(?,?,?,?,?,?,?,?,?,?)');
+  db.transaction(() => seed.forEach((r, i) => ins.run(...r, i, Date.now())))();
+}
+
+/* ---------- Yardımcılar ---------- */
+const PROV = ['', 'Adana', 'Adıyaman', 'Afyonkarahisar', 'Ağrı', 'Amasya', 'Ankara', 'Antalya', 'Artvin', 'Aydın', 'Balıkesir', 'Bilecik', 'Bingöl', 'Bitlis', 'Bolu', 'Burdur', 'Bursa', 'Çanakkale', 'Çankırı', 'Çorum', 'Denizli', 'Diyarbakır', 'Edirne', 'Elazığ', 'Erzincan', 'Erzurum', 'Eskişehir', 'Gaziantep', 'Giresun', 'Gümüşhane', 'Hakkari', 'Hatay', 'Isparta', 'Mersin', 'İstanbul', 'İzmir', 'Kars', 'Kastamonu', 'Kayseri', 'Kırklareli', 'Kırşehir', 'Kocaeli', 'Konya', 'Kütahya', 'Malatya', 'Manisa', 'Kahramanmaraş', 'Mardin', 'Muğla', 'Muş', 'Nevşehir', 'Niğde', 'Ordu', 'Rize', 'Sakarya', 'Samsun', 'Siirt', 'Sinop', 'Sivas', 'Tekirdağ', 'Tokat', 'Trabzon', 'Tunceli', 'Şanlıurfa', 'Uşak', 'Van', 'Yozgat', 'Zonguldak', 'Aksaray', 'Bayburt', 'Karaman', 'Kırıkkale', 'Batman', 'Şırnak', 'Bartın', 'Ardahan', 'Iğdır', 'Yalova', 'Karabük', 'Kilis', 'Osmaniye', 'Düzce'];
+const COUNTRY = { TR: 'Türkiye', DE: 'Almanya', NL: 'Hollanda', GB: 'Birleşik Krallık', US: 'ABD', FR: 'Fransa', AZ: 'Azerbaycan', CY: 'Kıbrıs', BG: 'Bulgaristan', RU: 'Rusya' };
+function geo(ip) {
+  const g = ip ? geoip.lookup(ip) : null;
+  if (!g) return { country: '', region: '', city: '' };
+  const region = g.country === 'TR' && PROV[+g.region] ? PROV[+g.region] : (g.region || '');
+  return { country: COUNTRY[g.country] || g.country, region, city: g.city || '' };
+}
+function trNow() {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  const g = t => f.find(x => x.type === t).value;
+  const date = `${g('year')}-${g('month')}-${g('day')}`;
+  return { date, min: (+g('hour') % 24) * 60 + +g('minute'), wd: new Date(date + 'T12:00:00Z').getUTCDay() };
+}
+const trDateTime = ts => new Date(ts).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const trDay = d => { const [y, m, dd] = d.split('-'); return `${dd}.${m}.${y}`; };
+const clean = (v, n = 200) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+const slug = s => clean(s, 80).toLocaleLowerCase('tr').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'urun';
+const STATUS = { Paket: ['Sipariş alındı', 'Hazırlanıyor', 'Yolda', 'Teslim edildi'], 'Gel-al': ['Sipariş alındı', 'Hazırlanıyor', 'Hazır', 'Teslim edildi'] };
+const statusName = o => o.status === 9 ? 'İptal' : (STATUS[o.type] || STATUS.Paket)[o.status] || '';
+const PAKET = [[1020, 1080], [1080, 1140], [1140, 1200]];
+const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+function slotOk(type, day, slot) {
+  const n = trNow();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < n.date) return false;
+  if (new Date(day + 'T12:00:00Z').getUTCDay() === 0) return false;
+  const maxDay = new Date(n.date + 'T12:00:00Z'); maxDay.setUTCDate(maxDay.getUTCDate() + 8);
+  if (day > maxDay.toISOString().slice(0, 10)) return false;
+  const today = day === n.date;
+  if (type === 'Paket') {
+    if (today && getSet('paketKapali', { day: '' }).day === n.date) return false;
+    const s = PAKET.find(x => `${hm(x[0])}–${hm(x[1])}` === slot);
+    return !!s && (!today || n.min <= s[1] - 30);
+  }
+  const m = /^(\d{2}):(\d{2})$/.exec(slot); if (!m) return false;
+  const t = +m[1] * 60 + +m[2];
+  return t >= 570 && t <= 1230 && t % 30 === 0 && (!today || t >= n.min + 30);
+}
+const hits = new Map();
+function limited(key, max, ms) {
+  const now = Date.now(); const a = (hits.get(key) || []).filter(t => now - t < ms);
+  a.push(now); hits.set(key, a); return a.length > max;
+}
+setInterval(() => { const now = Date.now(); for (const [k, a] of hits) if (!a.some(t => now - t < 3600e3)) hits.delete(k); }, 600e3).unref();
+
+/* ---------- Uygulama ---------- */
+const app = express();
+app.set('trust proxy', true);
+app.disable('x-powered-by');
+app.use(compression());
+app.use(express.json({ limit: '200kb' }));
+app.use((req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); res.set('Referrer-Policy', 'strict-origin-when-cross-origin'); next(); });
+
+const pubProduct = p => ({ id: p.id, cat: p.cat, name: p.name, unit: p.unit || '', desc: p.descr || '', price: p.price, img: p.img || '', star: !!p.star, off: !!p.off });
+
+app.get('/api/products', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(db.prepare('SELECT * FROM products WHERE active=1 ORDER BY star DESC, sort, name').all().map(pubProduct));
+});
+app.get('/api/settings', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ paketKapali: getSet('paketKapali', { day: '' }).day === trNow().date });
+});
+
+app.post('/api/orders', (req, res) => {
+  if (limited('o' + req.ip, 8, 600e3)) return res.status(429).json({ error: 'Çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.' });
+  const b = req.body || {};
+  const type = b.type === 'Gel-al' ? 'Gel-al' : 'Paket';
+  const name = clean(b.name, 80), tel = clean(b.tel, 20).replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '');
+  const mah = type === 'Paket' ? clean(b.mah, 80) : '', adr = type === 'Paket' ? clean(b.adr, 300) : '';
+  const pay = b.pay === 'Kredi kartı' ? 'Kredi kartı' : 'Nakit';
+  if (name.length < 3) return res.status(400).json({ error: 'Lütfen adınızı ve soyadınızı yazın.' });
+  if (!/^5\d{9}$/.test(tel)) return res.status(400).json({ error: 'Lütfen 05 ile başlayan cep telefonunuzu yazın.' });
+  if (type === 'Paket' && (mah.length < 2 || adr.length < 8)) return res.status(400).json({ error: 'Paket servis için mahalle ve açık adres gerekli.' });
+  if (!slotOk(type, String(b.day), String(b.slot))) return res.status(400).json({ error: 'Seçtiğiniz gün veya saat artık uygun değil. Lütfen başka bir saat seçin.' });
+  const list = Array.isArray(b.items) ? b.items.slice(0, 40) : [];
+  const items = [];
+  for (const it of list) {
+    const p = db.prepare('SELECT * FROM products WHERE id=? AND active=1').get(String(it.id));
+    const q = Math.floor(+it.q);
+    if (!p || p.off || !(q >= 1 && q <= 50)) return res.status(400).json({ error: 'Sepetinizdeki bir ürün artık satışta değil. Lütfen sepetinizi kontrol edin.' });
+    items.push({ id: p.id, name: p.name, q, price: p.price });
+  }
+  if (!items.length) return res.status(400).json({ error: 'Sepetiniz boş.' });
+  const total = items.every(i => i.price) ? items.reduce((s, i) => s + i.price * i.q, 0) : null;
+  const n = trNow(); const ymd = n.date.slice(2).replace(/-/g, '');
+  const g = geo(req.ip);
+  const no = db.transaction(() => {
+    const c = db.prepare('SELECT COUNT(*) c FROM orders WHERE no LIKE ?').get(`MS-${ymd}-%`).c;
+    const no = `MS-${ymd}-${String(c + 1).padStart(3, '0')}`;
+    db.prepare('INSERT INTO orders(no,created,type,day,slot,pay,name,tel,mah,adr,note,items,total,status,city) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)')
+      .run(no, Date.now(), type, String(b.day), String(b.slot), pay, name, '0' + tel, mah, adr, clean(b.note, 200), JSON.stringify(items), total, g.region || g.city);
+    return no;
+  })();
+  res.json({ no, total, items });
+});
+
+app.get('/api/track', (req, res) => {
+  if (limited('t' + req.ip, 30, 600e3)) return res.status(429).json({ error: 'Çok fazla deneme.' });
+  const o = db.prepare('SELECT * FROM orders WHERE no=?').get(clean(req.query.no, 20).toUpperCase());
+  if (!o || o.tel.slice(-4) !== clean(req.query.t, 4)) return res.status(404).json({ error: 'Sipariş bulunamadı.' });
+  res.json({ no: o.no, type: o.type, day: o.day, slot: o.slot, status: o.status });
+});
+
+app.post('/api/subscribe', (req, res) => {
+  if (limited('s' + req.ip, 10, 600e3)) return res.status(429).json({ error: 'Çok fazla deneme.' });
+  const m = clean(req.body && req.body.email, 120).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi yazın.' });
+  db.prepare('INSERT OR IGNORE INTO subs(email,created) VALUES(?,?)').run(m, Date.now());
+  res.json({ ok: true });
+});
+
+app.post('/api/visit', (req, res) => {
+  res.status(204).end();
+  try {
+    if (limited('v' + req.ip, 60, 600e3)) return;
+    const ua = String(req.get('user-agent') || '');
+    if (/bot|crawl|spider|preview|facebookexternalhit|whatsapp|slurp/i.test(ua)) return;
+    const n = trNow(); const g = geo(req.ip);
+    const vid = crypto.createHash('sha256').update(SECRET + n.date + req.ip + ua).digest('hex').slice(0, 16);
+    const device = /iPad|Tablet/i.test(ua) ? 'Tablet' : /Mobi|Android|iPhone/i.test(ua) ? 'Telefon' : 'Bilgisayar';
+    let ref = clean(req.body && req.body.ref, 200);
+    try { ref = ref ? new URL(ref).hostname.replace(/^www\./, '') : ''; } catch (e) { ref = ''; }
+    if (ref && ref === req.hostname) ref = '';
+    db.prepare('INSERT INTO visits(ts,day,vid,path,ref,country,region,city,device) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(Date.now(), n.date, vid, clean(req.body && req.body.path, 60), ref, g.country, g.region, g.city, device);
+  } catch (e) { /* ziyaret kaydı siteyi etkilemez */ }
+});
+
+/* ---------- Yönetim: oturum ---------- */
+const needsSetup = () => db.prepare('SELECT COUNT(*) c FROM users').get().c === 0;
+function auth(req, res, next) {
+  const h = req.get('authorization') || '';
+  try {
+    const t = jwt.verify(h.replace(/^Bearer /, ''), SECRET);
+    const u = db.prepare('SELECT id,username,name,role FROM users WHERE id=?').get(t.id);
+    if (!u) throw new Error('yok');
+    req.user = u; next();
+  } catch (e) { res.status(401).json({ error: 'Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.' }); }
+}
+const adminOnly = (req, res, next) => req.user.role === 'admin' ? next() : res.status(403).json({ error: 'Bu işlem için yönetici yetkisi gerekir.' });
+const token = u => jwt.sign({ id: u.id }, SECRET, { expiresIn: '30d' });
+const pwOk = p => typeof p === 'string' && p.length >= 8 && p.length <= 100;
+
+app.get('/api/auth/state', (req, res) => res.json({ needsSetup: needsSetup() }));
+app.post('/api/auth/setup', (req, res) => {
+  if (!needsSetup()) return res.status(403).json({ error: 'Kurulum zaten yapılmış.' });
+  const { username, password, name } = req.body || {};
+  const un = clean(username, 40).toLowerCase();
+  if (!/^[a-z0-9._-]{3,40}$/.test(un)) return res.status(400).json({ error: 'Kullanıcı adı en az 3 karakter olmalı; harf, rakam, nokta veya tire kullanın.' });
+  if (!pwOk(password)) return res.status(400).json({ error: 'Şifre en az 8 karakter olmalı.' });
+  const r = db.prepare('INSERT INTO users(username,name,pass,role,created) VALUES(?,?,?,?,?)').run(un, clean(name, 60) || un, bcrypt.hashSync(password, 10), 'admin', Date.now());
+  const u = db.prepare('SELECT id,username,name,role FROM users WHERE id=?').get(r.lastInsertRowid);
+  res.json({ token: token(u), user: u });
+});
+app.post('/api/auth/login', (req, res) => {
+  if (limited('l' + req.ip, 10, 900e3)) return res.status(429).json({ error: 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.' });
+  const { username, password } = req.body || {};
+  const u = db.prepare('SELECT * FROM users WHERE username=?').get(clean(username, 40).toLowerCase());
+  if (!u || !bcrypt.compareSync(String(password || ''), u.pass)) return res.status(401).json({ error: 'Kullanıcı adı veya şifre hatalı.' });
+  res.json({ token: token(u), user: { id: u.id, username: u.username, name: u.name, role: u.role } });
+});
+app.use('/api/admin', auth);
+app.get('/api/admin/me', (req, res) => res.json(req.user));
+
+/* ---------- Yönetim: özet ---------- */
+app.get('/api/admin/stats', (req, res) => {
+  const days = Math.min(365, Math.max(1, +req.query.days || 30));
+  const n = trNow(); const d0 = new Date(n.date + 'T12:00:00Z'); d0.setUTCDate(d0.getUTCDate() - (days - 1));
+  const from = d0.toISOString().slice(0, 10);
+  const byDay = db.prepare('SELECT day, COUNT(*) views, COUNT(DISTINCT vid) visitors FROM visits WHERE day>=? GROUP BY day').all(from);
+  const series = []; for (let i = 0; i < days; i++) { const x = new Date(d0); x.setUTCDate(x.getUTCDate() + i); const k = x.toISOString().slice(0, 10); const r = byDay.find(y => y.day === k); series.push({ day: k, views: r ? r.views : 0, visitors: r ? r.visitors : 0 }); }
+  const q = sql => db.prepare(sql).all(from);
+  const ord = db.prepare('SELECT COUNT(*) c, COALESCE(SUM(total),0) s FROM orders WHERE status!=9 AND created>=?').get(Date.parse(from + 'T00:00:00+03:00'));
+  res.json({
+    series,
+    totals: db.prepare('SELECT COUNT(*) views, COUNT(DISTINCT vid||day) visitors FROM visits WHERE day>=?').get(from),
+    today: db.prepare('SELECT COUNT(*) views, COUNT(DISTINCT vid) visitors FROM visits WHERE day=?').get(n.date),
+    regions: q("SELECT CASE WHEN region!='' THEN region WHEN city!='' THEN city ELSE 'Bilinmiyor' END name, country, COUNT(DISTINCT vid||day) visitors FROM visits WHERE day>=? GROUP BY name, country ORDER BY visitors DESC LIMIT 12"),
+    cities: q("SELECT city name, region, COUNT(DISTINCT vid||day) visitors FROM visits WHERE day>=? AND city!='' GROUP BY city, region ORDER BY visitors DESC LIMIT 10"),
+    devices: q('SELECT device name, COUNT(DISTINCT vid||day) visitors FROM visits WHERE day>=? GROUP BY device ORDER BY visitors DESC'),
+    refs: q("SELECT ref name, COUNT(*) views FROM visits WHERE day>=? AND ref!='' GROUP BY ref ORDER BY views DESC LIMIT 8"),
+    orders: { count: ord.c, revenue: ord.s, open: db.prepare('SELECT COUNT(*) c FROM orders WHERE status IN (0,1,2)').get().c, newCount: db.prepare('SELECT COUNT(*) c FROM orders WHERE status=0').get().c },
+    subs: db.prepare('SELECT COUNT(*) c FROM subs').get().c
+  });
+});
+
+/* ---------- Yönetim: siparişler ---------- */
+const rowOrder = o => ({ ...o, items: JSON.parse(o.items || '[]'), statusName: statusName(o) });
+function findOrders(qs) {
+  const w = [], a = [];
+  if (qs.type === 'Paket' || qs.type === 'Gel-al') { w.push('type=?'); a.push(qs.type); }
+  if (qs.status === 'acik') w.push('status IN (0,1,2)');
+  else if (qs.status === 'tamam') w.push('status=3');
+  else if (qs.status === 'iptal') w.push('status=9');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(qs.from || '')) { w.push('created>=?'); a.push(Date.parse(qs.from + 'T00:00:00+03:00')); }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(qs.to || '')) { w.push('created<?'); a.push(Date.parse(qs.to + 'T00:00:00+03:00') + 864e5); }
+  if (qs.q) { w.push('(no LIKE ? OR name LIKE ? OR tel LIKE ?)'); const s = '%' + clean(qs.q, 40) + '%'; a.push(s, s, s); }
+  return db.prepare(`SELECT * FROM orders ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY created DESC LIMIT 1000`).all(...a).map(rowOrder);
+}
+app.get('/api/admin/orders', (req, res) => res.json(findOrders(req.query)));
+app.patch('/api/admin/orders/:no', (req, res) => {
+  const s = +req.body.status;
+  if (![0, 1, 2, 3, 9].includes(s)) return res.status(400).json({ error: 'Geçersiz durum.' });
+  const r = db.prepare('UPDATE orders SET status=? WHERE no=?').run(s, req.params.no);
+  if (!r.changes) return res.status(404).json({ error: 'Sipariş bulunamadı.' });
+  res.json(rowOrder(db.prepare('SELECT * FROM orders WHERE no=?').get(req.params.no)));
+});
+
+/* Excel: muhasebe programına aktarılabilir satır satır sipariş dökümü */
+async function orderWorkbook(orders, title) {
+  const wb = new ExcelJS.Workbook(); wb.creator = 'O Meşhur Sütlaç'; wb.created = new Date();
+  const navy = 'FF0E1C44', gold = 'FFC9A14A';
+  const head = (ws) => { const r = ws.getRow(1); r.font = { bold: true, color: { argb: 'FFFFFFFF' } }; r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: navy } }; r.alignment = { vertical: 'middle' }; r.height = 22; ws.views = [{ state: 'frozen', ySplit: 1 }]; ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ws.columnCount } }; };
+  const s1 = wb.addWorksheet('Siparişler');
+  s1.columns = [
+    { header: 'Sipariş No', key: 'no', width: 16 }, { header: 'Sipariş Tarihi', key: 'dt', width: 18 }, { header: 'Teslim Şekli', key: 'type', width: 13 },
+    { header: 'Teslim Günü', key: 'day', width: 13 }, { header: 'Teslim Saati', key: 'slot', width: 13 }, { header: 'Müşteri', key: 'name', width: 22 },
+    { header: 'Telefon', key: 'tel', width: 14 }, { header: 'Mahalle', key: 'mah', width: 16 }, { header: 'Adres', key: 'adr', width: 36 },
+    { header: 'Ürün Kodu', key: 'pid', width: 16 }, { header: 'Ürün', key: 'pname', width: 30 }, { header: 'Adet', key: 'q', width: 7 },
+    { header: 'Birim Fiyat (KDV Dahil)', key: 'price', width: 14, style: { numFmt: '#,##0.00 "₺"' } }, { header: 'Tutar (KDV Dahil)', key: 'line', width: 14, style: { numFmt: '#,##0.00 "₺"' } },
+    { header: 'Ödeme', key: 'pay', width: 18 }, { header: 'Durum', key: 'st', width: 14 }, { header: 'Not', key: 'note', width: 24 }
+  ];
+  for (const o of orders) for (const i of o.items) s1.addRow({ no: o.no, dt: trDateTime(o.created), type: o.type === 'Paket' ? 'Paket servis' : 'Gel-al', day: trDay(o.day), slot: o.slot, name: o.name, tel: o.tel, mah: o.mah, adr: o.adr, pid: i.id, pname: i.name, q: i.q, price: i.price ?? null, line: i.price ? i.price * i.q : null, pay: (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + o.pay.toLocaleLowerCase('tr'), st: statusName(o), note: o.note });
+  head(s1);
+  const s2 = wb.addWorksheet('Sipariş Özeti');
+  s2.columns = [{ header: 'Sipariş No', key: 'no', width: 16 }, { header: 'Sipariş Tarihi', key: 'dt', width: 18 }, { header: 'Müşteri', key: 'name', width: 22 }, { header: 'Telefon', key: 'tel', width: 14 }, { header: 'Teslim', key: 't', width: 30 }, { header: 'Ürünler', key: 'items', width: 48 }, { header: 'Toplam (KDV Dahil)', key: 'total', width: 16, style: { numFmt: '#,##0.00 "₺"' } }, { header: 'Ödeme', key: 'pay', width: 18 }, { header: 'Durum', key: 'st', width: 14 }];
+  for (const o of orders) s2.addRow({ no: o.no, dt: trDateTime(o.created), name: o.name, tel: o.tel, t: `${o.type === 'Paket' ? 'Paket servis' : 'Gel-al'} ${trDay(o.day)} ${o.slot}`, items: o.items.map(i => `${i.q} x ${i.name}`).join(', '), total: o.total, pay: (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + o.pay.toLocaleLowerCase('tr'), st: statusName(o) });
+  head(s2);
+  const sum = orders.filter(o => o.status !== 9).reduce((s, o) => s + (o.total || 0), 0);
+  const r = s2.addRow({ no: 'TOPLAM', total: sum }); r.font = { bold: true }; r.getCell('total').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: gold } };
+  wb.title = title;
+  return wb.xlsx.writeBuffer();
+}
+const sendXlsx = (res, buf, name) => { res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); res.set('Content-Disposition', `attachment; filename="${name}"`); res.send(Buffer.from(buf)); };
+app.get('/api/admin/orders/export.xlsx', async (req, res) => {
+  const list = findOrders(req.query);
+  sendXlsx(res, await orderWorkbook(list, 'Siparişler'), `siparisler-${trNow().date}.xlsx`);
+});
+app.get('/api/admin/orders/:no/export.xlsx', async (req, res) => {
+  const o = db.prepare('SELECT * FROM orders WHERE no=?').get(req.params.no);
+  if (!o) return res.status(404).json({ error: 'Sipariş bulunamadı.' });
+  sendXlsx(res, await orderWorkbook([rowOrder(o)], o.no), `siparis-${o.no}.xlsx`);
+});
+
+/* ---------- Yönetim: ürünler ---------- */
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 }, fileFilter: (req, f, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(f.mimetype)) });
+async function saveImage(file, id) {
+  if (!file) return null;
+  const name = `${id}-${Date.now().toString(36)}.webp`;
+  await sharp(file.buffer).rotate().resize(1000, 750, { fit: 'cover', position: 'attention' }).webp({ quality: 82 }).toFile(path.join(UPLOADS, name));
+  return '/uploads/' + name;
+}
+function productFields(b) {
+  const price = b.price === '' || b.price == null ? null : Math.round(+String(b.price).replace(',', '.') * 100) / 100;
+  if (price != null && !(price >= 0 && price < 1e6)) throw new Error('Fiyatı rakamla yazın.');
+  const cat = clean(b.cat, 40); const name = clean(b.name, 90);
+  if (name.length < 2) throw new Error('Ürün adı gerekli.');
+  if (cat.length < 2) throw new Error('Kategori gerekli.');
+  return { cat, name, unit: clean(b.unit, 60), descr: clean(b.desc, 300), price, star: b.star === '1' || b.star === true ? 1 : 0, off: b.off === '1' || b.off === true ? 1 : 0, sort: Math.floor(+b.sort || 0) };
+}
+app.get('/api/admin/products', (req, res) => res.json(db.prepare('SELECT * FROM products WHERE active=1 ORDER BY star DESC, sort, name').all().map(p => ({ ...pubProduct(p), sort: p.sort, updated: p.updated }))));
+app.post('/api/admin/products', upload.single('image'), async (req, res) => {
+  try {
+    const f = productFields(req.body || {});
+    let id = slug(f.name); if (db.prepare('SELECT 1 FROM products WHERE id=?').get(id)) id += '-' + Date.now().toString(36).slice(-4);
+    const img = await saveImage(req.file, id);
+    db.prepare('INSERT INTO products(id,cat,name,unit,descr,price,img,star,off,sort,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(id, f.cat, f.name, f.unit, f.descr, f.price, img || '', f.star, f.off, f.sort || 999, Date.now());
+    res.json(pubProduct(db.prepare('SELECT * FROM products WHERE id=?').get(id)));
+  } catch (e) { res.status(400).json({ error: e.message || 'Ürün kaydedilemedi.' }); }
+});
+app.put('/api/admin/products/:id', upload.single('image'), async (req, res) => {
+  try {
+    const p = db.prepare('SELECT * FROM products WHERE id=? AND active=1').get(req.params.id);
+    if (!p) return res.status(404).json({ error: 'Ürün bulunamadı.' });
+    const f = productFields(req.body || {});
+    const img = (await saveImage(req.file, p.id)) || p.img;
+    db.prepare('UPDATE products SET cat=?,name=?,unit=?,descr=?,price=?,img=?,star=?,off=?,sort=?,updated=? WHERE id=?').run(f.cat, f.name, f.unit, f.descr, f.price, img, f.star, f.off, f.sort, Date.now(), p.id);
+    res.json(pubProduct(db.prepare('SELECT * FROM products WHERE id=?').get(p.id)));
+  } catch (e) { res.status(400).json({ error: e.message || 'Ürün kaydedilemedi.' }); }
+});
+app.delete('/api/admin/products/:id', (req, res) => {
+  const r = db.prepare('UPDATE products SET active=0, updated=? WHERE id=?').run(Date.now(), req.params.id);
+  r.changes ? res.json({ ok: true }) : res.status(404).json({ error: 'Ürün bulunamadı.' });
+});
+
+/* ---------- Yönetim: e-bülten, ayarlar, kullanıcılar ---------- */
+app.get('/api/admin/subs', (req, res) => res.json(db.prepare('SELECT * FROM subs ORDER BY created DESC').all()));
+app.get('/api/admin/subs/export.xlsx', async (req, res) => {
+  const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('E-bülten');
+  ws.columns = [{ header: 'E-posta', key: 'email', width: 36 }, { header: 'Kayıt Tarihi', key: 'dt', width: 20 }];
+  db.prepare('SELECT * FROM subs ORDER BY created DESC').all().forEach(s => ws.addRow({ email: s.email, dt: trDateTime(s.created) }));
+  ws.getRow(1).font = { bold: true };
+  sendXlsx(res, await wb.xlsx.writeBuffer(), `e-bulten-${trNow().date}.xlsx`);
+});
+app.get('/api/admin/settings', (req, res) => res.json({ paketKapali: getSet('paketKapali', { day: '' }).day === trNow().date }));
+app.put('/api/admin/settings', (req, res) => { putSet('paketKapali', { day: req.body.paketKapali ? trNow().date : '' }); res.json({ paketKapali: !!req.body.paketKapali }); });
+app.get('/api/admin/users', (req, res) => res.json(db.prepare('SELECT id,username,name,role,created FROM users ORDER BY id').all()));
+app.post('/api/admin/users', adminOnly, (req, res) => {
+  const { username, password, name, role } = req.body || {};
+  const un = clean(username, 40).toLowerCase();
+  if (!/^[a-z0-9._-]{3,40}$/.test(un)) return res.status(400).json({ error: 'Kullanıcı adı en az 3 karakter olmalı; harf, rakam, nokta veya tire kullanın.' });
+  if (!pwOk(password)) return res.status(400).json({ error: 'Şifre en az 8 karakter olmalı.' });
+  if (db.prepare('SELECT 1 FROM users WHERE username=?').get(un)) return res.status(400).json({ error: 'Bu kullanıcı adı zaten var.' });
+  db.prepare('INSERT INTO users(username,name,pass,role,created) VALUES(?,?,?,?,?)').run(un, clean(name, 60) || un, bcrypt.hashSync(password, 10), role === 'admin' ? 'admin' : 'user', Date.now());
+  res.json({ ok: true });
+});
+app.delete('/api/admin/users/:id', adminOnly, (req, res) => {
+  if (+req.params.id === req.user.id) return res.status(400).json({ error: 'Kendi hesabınızı silemezsiniz.' });
+  db.prepare('DELETE FROM users WHERE id=?').run(+req.params.id); res.json({ ok: true });
+});
+app.put('/api/admin/password', (req, res) => {
+  const { current, password } = req.body || {};
+  const u = db.prepare('SELECT * FROM users WHERE id=?').get(req.user.id);
+  if (!bcrypt.compareSync(String(current || ''), u.pass)) return res.status(400).json({ error: 'Mevcut şifreniz hatalı.' });
+  if (!pwOk(password)) return res.status(400).json({ error: 'Yeni şifre en az 8 karakter olmalı.' });
+  db.prepare('UPDATE users SET pass=? WHERE id=?').run(bcrypt.hashSync(password, 10), u.id); res.json({ ok: true });
+});
+app.use('/api', (req, res) => res.status(404).json({ error: 'Bulunamadı.' }));
+
+/* ---------- Statik dosyalar ---------- */
+app.use('/uploads', express.static(UPLOADS, { maxAge: '30d', immutable: true }));
+app.use('/panel', express.static(path.join(__dirname, 'panel'), { maxAge: 0 }));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', setHeaders: (res, p) => { if (p.endsWith('.html')) res.set('Cache-Control', 'no-cache'); } }));
+app.use((err, req, res, next) => { console.error(err); res.status(err.status || 500).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Görsel en fazla 10 MB olabilir.' : 'Beklenmeyen bir hata oluştu.' }); });
+
+app.listen(PORT, () => console.log('O Meşhur Sütlaç sunucusu çalışıyor, port ' + PORT));

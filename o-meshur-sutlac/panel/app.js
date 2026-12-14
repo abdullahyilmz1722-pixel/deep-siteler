@@ -1,0 +1,288 @@
+/* Meşhur Sütlaç Yönetim uygulaması */
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ico = n => `<svg class="ico"><use href="#i-${n}"/></svg>`;
+const tl = n => n == null ? '' : Number(n).toLocaleString('tr-TR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' ₺';
+const nb = s => esc(s).replace(/(\d) (g|kg)\b/g, '$1&nbsp;$2');
+const num = n => Number(n || 0).toLocaleString('tr-TR');
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+const WD = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'], MON = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const dayLbl = d => { const x = new Date(d + 'T12:00:00Z'); return `${x.getUTCDate()} ${MON[x.getUTCMonth()]} ${WD[x.getUTCDay()]}`; };
+const dt = ts => new Date(ts).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+const ST = { Paket: ['Sipariş alındı', 'Hazırlanıyor', 'Yolda', 'Teslim edildi'], 'Gel-al': ['Sipariş alındı', 'Hazırlanıyor', 'Hazır', 'Teslim edildi'] };
+
+let TOKEN = ls.get('ms_token'), ME = null, view = 'ozet';
+let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); };
+
+async function api(path, opt = {}) {
+  const h = { ...(opt.headers || {}) };
+  if (TOKEN) h.Authorization = 'Bearer ' + TOKEN;
+  if (opt.json !== undefined) { h['Content-Type'] = 'application/json'; opt.body = JSON.stringify(opt.json); }
+  const r = await fetch(path, { ...opt, headers: h, cache: 'no-store' });
+  if (r.status === 401 && TOKEN) { logout(); throw new Error('Oturum süresi doldu.'); }
+  if (opt.raw) { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'İndirilemedi.'); return r; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Bir hata oluştu.');
+  return j;
+}
+async function download(path, fallbackName) {
+  try {
+    const r = await api(path, { raw: true });
+    const cd = r.headers.get('content-disposition') || ''; const m = /filename="([^"]+)"/.exec(cd);
+    const blob = await r.blob(); const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = m ? m[1] : fallbackName; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    toast('Excel dosyası indirildi');
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- Giriş ---------- */
+let setupMode = false;
+async function showLogin() {
+  $('#app').hidden = true; $('#login').hidden = false;
+  try { setupMode = (await api('/api/auth/state')).needsSetup; } catch (e) { setupMode = false; }
+  $('#lgTitle').textContent = setupMode ? 'İlk kurulum' : 'Yönetim Girişi';
+  $('#lgSub').textContent = setupMode ? 'Yönetici hesabınızı oluşturun. Diğer kullanıcıları içeriden eklersiniz.' : 'Kullanıcı adınız ve şifrenizle giriş yapın.';
+  $('#lgNameF').hidden = !setupMode; $('#lgBtn').textContent = setupMode ? 'Hesabı Oluştur' : 'Giriş Yap';
+  $('#lgPass').autocomplete = setupMode ? 'new-password' : 'current-password';
+  setTimeout(() => (setupMode ? $('#lgName') : $('#lgUser')).focus(), 50);
+}
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); const btn = $('#lgBtn'), err = $('#lgErr'); err.textContent = ''; btn.disabled = true;
+  try {
+    const body = { username: $('#lgUser').value.trim(), password: $('#lgPass').value, name: $('#lgName').value.trim() };
+    const r = await api(setupMode ? '/api/auth/setup' : '/api/auth/login', { method: 'POST', json: body });
+    TOKEN = r.token; ls.set('ms_token', TOKEN); $('#lgPass').value = ''; start();
+  } catch (x) { err.textContent = x.message; } finally { btn.disabled = false; }
+});
+function logout() { TOKEN = null; ME = null; ls.set('ms_token', null); clearInterval(poll); showLogin(); }
+document.addEventListener('click', e => { if (e.target.closest('[data-logout]')) logout(); });
+
+/* ---------- Menü ---------- */
+const VIEWS = [['ozet', 'Özet', 'home'], ['siparisler', 'Siparişler', 'bag'], ['urunler', 'Ürünler', 'box'], ['bulten', 'E-bülten', 'mail'], ['ayarlar', 'Ayarlar', 'gear']];
+let openCount = 0;
+function renderNav() {
+  const b = k => k === 'siparisler' && openCount ? `<i>${openCount}</i>` : '';
+  $('#nav').innerHTML = VIEWS.map(([k, t, i]) => `<button type="button" data-v="${k}" class="${k === view ? 'on' : ''}">${ico(i)}${t}${b(k)}</button>`).join('');
+  $('#bnav').innerHTML = VIEWS.map(([k, t, i]) => `<button type="button" data-v="${k}" class="${k === view ? 'on' : ''}">${ico(i)}${t}${b(k)}</button>`).join('');
+  $('#mTitle').textContent = (VIEWS.find(v => v[0] === view) || VIEWS[0])[1];
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) go(b.dataset.v); });
+function go(v) { if (!VIEWS.some(x => x[0] === v)) v = 'ozet'; view = v; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); renderNav(); render(); scrollTo(0, 0); }
+const main = () => $('#main');
+const loading = () => { main().innerHTML = `<div class="empty"><span class="spin"></span></div>`; };
+function render() { ({ ozet, siparisler, urunler, bulten, ayarlar })[view](); }
+
+/* ---------- Özet ---------- */
+let period = 30;
+async function ozet() {
+  loading();
+  let s; try { s = await api('/api/admin/stats?days=' + period); } catch (e) { main().innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (view !== 'ozet') return;
+  const max = Math.max(1, ...s.series.map(x => x.visitors));
+  const W = Math.max(300, Math.min(1100, main().clientWidth - 40)), H = 200, bw = W / s.series.length;
+  const step = Math.max(1, Math.ceil(s.series.length / Math.floor(W / 64)));
+  const bars = s.series.map((x, i) => { const h = Math.round((x.visitors / max) * (H - 30)); return `<rect class="bar" x="${(i * bw + bw * 0.15).toFixed(1)}" y="${H - 18 - h}" width="${(bw * 0.7).toFixed(1)}" height="${Math.max(h, x.visitors ? 2 : 0)}" rx="2"><title>${dayLbl(x.day)}: ${x.visitors} ziyaretçi, ${x.views} görüntüleme</title></rect>${i % step === 0 ? `<text x="${i ? (i * bw + bw / 2).toFixed(1) : 1}" y="${H - 4}" text-anchor="${i ? 'middle' : 'start'}">${dayLbl(x.day).split(' ').slice(0, 2).join(' ')}</text>` : ''}`; }).join('');
+  const list = (arr, key) => { if (!arr.length) return `<div class="empty">Henüz veri yok.</div>`; const m = Math.max(...arr.map(x => x[key])); return `<div class="rows">${arr.map(x => `<div class="rowbar"><span class="t">${esc(x.name || 'Bilinmiyor')}${x.country && x.country !== 'Türkiye' ? ` <small style="color:var(--muted)">(${esc(x.country)})</small>` : ''}${x.region && x.region !== x.name ? ` <small style="color:var(--muted)">${esc(x.region)}</small>` : ''}</span><b>${num(x[key])}</b><span class="b"><i style="width:${Math.round(x[key] / m * 100)}%"></i></span></div>`).join('')}</div>`; };
+  main().innerHTML = `
+  <div class="top"><div><h1>Özet</h1><p class="sub">Site ziyaretleri ve siparişler</p></div>
+   <div class="chips" id="per">${[[7, '7 gün'], [30, '30 gün'], [90, '90 gün']].map(([d, t]) => `<button type="button" data-p="${d}" class="${d === period ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+  <div class="kpis">
+   <div class="kpi hl"><b>${num(s.today.visitors)}</b><span>Bugünkü ziyaretçi</span></div>
+   <div class="kpi"><b>${num(s.totals.visitors)}</b><span>${period} günde ziyaretçi</span></div>
+   <div class="kpi"><b>${num(s.totals.views)}</b><span>Sayfa görüntüleme</span></div>
+   <div class="kpi"><b>${num(s.orders.count)}</b><span>${period} günde sipariş</span></div>
+   <div class="kpi"><b>${tl(s.orders.revenue) || '0 ₺'}</b><span>${period} günde ciro</span></div>
+   <div class="kpi"><b>${num(s.orders.open)}</b><span>Açık sipariş</span></div>
+  </div>
+  <div class="panel"><h2>Günlük ziyaretçi</h2><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Günlük ziyaretçi grafiği">${bars}</svg></div>
+  <div class="grid2">
+   <div class="panel"><h2>Hangi bölgeden girildi</h2>${list(s.regions, 'visitors')}</div>
+   <div class="panel"><h2>Şehir / ilçe</h2>${list(s.cities, 'visitors')}</div>
+   <div class="panel"><h2>Cihaz</h2>${list(s.devices, 'visitors')}</div>
+   <div class="panel"><h2>Hangi siteden gelindi</h2>${list(s.refs, 'views')}</div>
+  </div>`;
+  $('#per').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { period = +b.dataset.p; ozet(); } };
+}
+
+/* ---------- Siparişler ---------- */
+let of = { status: 'acik', type: '', q: '', from: '', to: '' }, orders = [];
+const qs = () => new URLSearchParams(Object.entries(of).filter(([k, v]) => v)).toString();
+async function siparisler() {
+  main().innerHTML = `
+  <div class="top"><div><h1>Siparişler</h1><p class="sub">Yeni siparişler 30 saniyede bir kendiliğinden yenilenir.</p></div>
+   <div class="acts"><button class="btn gold" type="button" id="xAll">${ico('dl')}Listeyi Excel indir</button></div></div>
+  <div class="filters">
+   <div class="chips" id="fSt">${[['acik', 'Açık'], ['tamam', 'Teslim edilen'], ['iptal', 'İptal'], ['', 'Tümü']].map(([k, t]) => `<button type="button" data-s="${k}" class="${of.status === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+   <div class="chips" id="fTy">${[['', 'Hepsi'], ['Paket', 'Paket'], ['Gel-al', 'Gel-al']].map(([k, t]) => `<button type="button" data-t="${k}" class="${of.type === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+   <input type="search" id="fQ" placeholder="Sipariş no, ad veya telefon" value="${esc(of.q)}">
+   <input type="date" id="fFrom" value="${of.from}" aria-label="Başlangıç tarihi">
+   <input type="date" id="fTo" value="${of.to}" aria-label="Bitiş tarihi">
+  </div>
+  <div class="olist" id="olist"><div class="empty"><span class="spin"></span></div></div>`;
+  $('#fSt').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { of.status = b.dataset.s; siparisler(); } };
+  $('#fTy').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { of.type = b.dataset.t; siparisler(); } };
+  let qt; $('#fQ').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { of.q = e.target.value.trim(); loadOrders(); }, 350); };
+  $('#fFrom').onchange = e => { of.from = e.target.value; loadOrders(); };
+  $('#fTo').onchange = e => { of.to = e.target.value; loadOrders(); };
+  $('#xAll').onclick = () => download('/api/admin/orders/export.xlsx?' + qs(), 'siparisler.xlsx');
+  loadOrders();
+}
+async function loadOrders() {
+  try { orders = await api('/api/admin/orders?' + qs()); } catch (e) { $('#olist').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (view !== 'siparisler') return;
+  const seen = +(ls.get('ms_seen') || 0);
+  $('#olist').innerHTML = orders.length ? orders.map(o => `
+   <article class="ord ${o.status === 0 && o.created > seen ? 'new' : ''}">
+    <div>
+     <h3>${esc(o.no)} <span class="badge ${o.type === 'Paket' ? 'p' : 'g'}">${o.type === 'Paket' ? 'Paket' : 'Gel-al'} · ${dayLbl(o.day)} ${esc(o.slot)}</span>${o.status === 0 ? '<span class="badge n">Yeni</span>' : ''}${o.status === 9 ? '<span class="badge x">İptal</span>' : ''}</h3>
+     <p class="m">${dt(o.created)} · <b style="color:var(--ink)">${esc(o.name)}</b> · <a href="tel:${esc(o.tel)}">${esc(o.tel)}</a> · ${o.type === 'Paket' ? 'Kapıda' : 'Mağazada'} ${esc(o.pay.toLocaleLowerCase('tr'))}</p>
+     ${o.type === 'Paket' ? `<p class="m">${esc(o.mah)}, ${esc(o.adr)}</p>` : ''}
+     <p class="it">${o.items.map(i => `${i.q} x ${nb(i.name)}`).join(', ')}</p>
+     ${o.note ? `<p class="m">Not: ${esc(o.note)}</p>` : ''}
+    </div>
+    <div class="side2">
+     <div class="tot">${o.total ? tl(o.total) : ''}</div>
+     <select data-st="${esc(o.no)}" aria-label="Sipariş durumu">${ST[o.type].map((s, i) => `<option value="${i}" ${o.status === i ? 'selected' : ''}>${s}</option>`).join('')}<option value="9" ${o.status === 9 ? 'selected' : ''}>İptal</option></select>
+     <button class="btn line sm" type="button" data-x="${esc(o.no)}">${ico('dl')}Excel indir</button>
+    </div>
+   </article>`).join('') : `<div class="empty">Bu filtrede sipariş yok.</div>`;
+  if (orders.length) ls.set('ms_seen', String(Math.max(seen, ...orders.map(o => o.created))));
+}
+document.addEventListener('change', async e => {
+  const s = e.target.closest('[data-st]'); if (!s) return;
+  try { const o = await api('/api/admin/orders/' + encodeURIComponent(s.dataset.st), { method: 'PATCH', json: { status: +s.value } }); toast(`${o.no}: ${o.statusName}`); refreshCount(); loadOrders(); } catch (x) { toast(x.message); }
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) download(`/api/admin/orders/${encodeURIComponent(b.dataset.x)}/export.xlsx`, `siparis-${b.dataset.x}.xlsx`); });
+
+/* Yeni sipariş takibi: rozet, ses, bildirim */
+let poll, lastNew = null;
+function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.18, c.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + .15); o.start(c.currentTime + t); o.stop(c.currentTime + t + .16); }); } catch (e) {} }
+async function refreshCount() {
+  try {
+    const s = await api('/api/admin/stats?days=1');
+    openCount = s.orders.open;
+    if (lastNew !== null && s.orders.newCount > lastNew) {
+      const n = s.orders.newCount - lastNew; toast(`${n} yeni sipariş geldi`); beep();
+      if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('Yeni sipariş', { body: `${n} yeni sipariş geldi`, icon: '/panel/icon-192.png', tag: 'siparis' })).catch(() => {});
+      if (view === 'siparisler') loadOrders();
+    }
+    lastNew = s.orders.newCount; renderNav();
+  } catch (e) {}
+}
+
+/* ---------- Ürünler ---------- */
+let prods = [];
+async function urunler() {
+  main().innerHTML = `<div class="top"><div><h1>Ürünler</h1><p class="sub">Değişiklikler sitede hemen görünür.</p></div><div class="acts"><button class="btn gold" type="button" id="pNew">${ico('plus')}Yeni ürün</button></div></div><div class="pgrid" id="pgrid"><div class="empty"><span class="spin"></span></div></div>`;
+  $('#pNew').onclick = () => editProduct(null);
+  try { prods = await api('/api/admin/products'); } catch (e) { $('#pgrid').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (view !== 'urunler') return;
+  $('#pgrid').innerHTML = prods.map(p => `<article class="pc"><div class="ph">${p.img ? `<img src="${esc(p.img.startsWith('/') ? p.img : '/' + p.img)}" alt="" loading="lazy">` : ''}<div class="tags">${p.star ? '<span class="badge n">Sütlaç bölümü</span>' : ''}${p.off ? '<span class="badge x">Tükendi</span>' : ''}</div></div><div class="in"><b>${nb(p.name)}</b><span class="m" style="color:var(--muted);font-size:13px">${esc(p.cat)}</span><span class="pr">${p.price != null ? tl(p.price) : 'Fiyat yok'}</span><div class="row"><button class="btn sm" type="button" data-pe="${esc(p.id)}">Düzenle</button><button class="btn sm line" type="button" data-po="${esc(p.id)}">${p.off ? 'Satışa aç' : 'Tükendi yap'}</button></div></div></article>`).join('') || '<div class="empty">Ürün yok.</div>';
+}
+const fd = p => { const f = new FormData(); Object.entries(p).forEach(([k, v]) => f.append(k, v === true ? '1' : v === false ? '0' : v ?? '')); return f; };
+document.addEventListener('click', async e => {
+  const ed = e.target.closest('[data-pe]'); if (ed) { editProduct(prods.find(p => p.id === ed.dataset.pe)); return; }
+  const off = e.target.closest('[data-po]'); if (off) {
+    const p = prods.find(x => x.id === off.dataset.po); off.disabled = true;
+    try { await api('/api/admin/products/' + encodeURIComponent(p.id), { method: 'PUT', body: fd({ cat: p.cat, name: p.name, unit: p.unit, desc: p.desc, price: p.price ?? '', star: p.star, off: !p.off, sort: p.sort }) }); toast(p.off ? 'Ürün satışa açıldı' : 'Ürün tükendi olarak işaretlendi'); urunler(); } catch (x) { toast(x.message); off.disabled = false; }
+  }
+});
+function editProduct(p) {
+  const cats = [...new Set(prods.map(x => x.cat).concat(['Sütlaç', 'Peynir', 'Yoğurt', 'Tereyağı']))];
+  const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+  m.innerHTML = `<form class="box" novalidate>
+   <h2>${p ? 'Ürünü düzenle' : 'Yeni ürün'}</h2>
+   <div class="imgpick"><div class="pv" id="pv" style="${p && p.img ? `background-image:url('${esc(p.img.startsWith('/') ? p.img : '/' + p.img)}')` : ''}"></div>
+    <div><span class="lbl">Ürün görseli</span><p style="color:var(--muted);font-size:13px;margin:4px 0 10px">JPG, PNG veya WEBP, en fazla 10 MB. 4:3 oranında kırpılır.</p><label class="btn line sm" style="cursor:pointer;position:relative;overflow:hidden">Görsel seç<input type="file" id="pImg" accept="image/jpeg,image/png,image/webp" style="position:absolute;width:1px;height:1px;opacity:0"></label> <span id="pFn" style="font-size:13px;color:var(--muted)">${p && p.img ? 'Mevcut görsel kullanılıyor' : 'Görsel seçilmedi'}</span></div></div>
+   <div class="field"><label for="pName">Ürün adı</label><input type="text" id="pName" value="${esc(p ? p.name : '')}" placeholder="Örn. Menekşe Taze Kaşar 400 g"></div>
+   <div class="two"><div class="field"><label for="pCat">Kategori</label><input type="text" id="pCat" list="catList" value="${esc(p ? p.cat : 'Peynir')}"><datalist id="catList">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+   <div class="field"><label for="pPrice">Fiyat (₺, KDV dahil)</label><input type="number" id="pPrice" min="0" step="0.5" inputmode="decimal" value="${p && p.price != null ? p.price : ''}"></div></div>
+   <div class="field"><label for="pDesc">Kısa açıklama</label><textarea id="pDesc">${esc(p ? p.desc : '')}</textarea></div>
+   <div class="two"><div class="field"><label for="pUnit">Etiket (isteğe bağlı)</label><input type="text" id="pUnit" value="${esc(p ? p.unit : '')}" placeholder="Örn. 250 g, toprak güveçte"></div>
+   <div class="field"><label for="pSort">Sıra</label><input type="number" id="pSort" value="${p ? p.sort : 99}"></div></div>
+   <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="pStar" ${p && p.star ? 'checked' : ''}>Sütlaçlarımız bölümünde büyük göster</label>
+   <label class="chk"><input type="checkbox" id="pOff" ${p && p.off ? 'checked' : ''}>Tükendi (sitede satışa kapalı)</label>
+   <p class="err" id="pErr" role="alert" style="margin-top:10px"></p>
+   <div class="mfoot">${p ? '<button class="btn red" type="button" id="pDel" style="margin-right:auto">Ürünü kaldır</button>' : ''}<button class="btn line" type="button" id="pCancel">Vazgeç</button><button class="btn gold" type="submit" id="pSave">Kaydet</button></div>
+  </form>`;
+  document.body.appendChild(m); $('#pName', m).focus();
+  const close = () => m.remove();
+  $('#pCancel', m).onclick = close; m.addEventListener('click', e => { if (e.target === m) close(); });
+  m.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  $('#pImg', m).onchange = e => { const f = e.target.files[0]; if (f) { $('#pv', m).style.backgroundImage = `url('${URL.createObjectURL(f)}')`; $('#pFn', m).textContent = f.name; } };
+  if (p) $('#pDel', m).onclick = async () => {
+    const b = $('#pDel', m);
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Emin misiniz? Tekrar basın'; return; }
+    try { await api('/api/admin/products/' + encodeURIComponent(p.id), { method: 'DELETE' }); toast('Ürün siteden kaldırıldı'); close(); urunler(); } catch (x) { $('#pErr', m).textContent = x.message; }
+  };
+  $('form', m).onsubmit = async e => {
+    e.preventDefault(); const btn = $('#pSave', m); btn.disabled = true; $('#pErr', m).textContent = '';
+    const f = fd({ name: $('#pName', m).value, cat: $('#pCat', m).value, price: $('#pPrice', m).value, desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, sort: $('#pSort', m).value, star: $('#pStar', m).checked, off: $('#pOff', m).checked });
+    const file = $('#pImg', m).files[0]; if (file) f.append('image', file);
+    try { await api(p ? '/api/admin/products/' + encodeURIComponent(p.id) : '/api/admin/products', { method: p ? 'PUT' : 'POST', body: f }); toast(p ? 'Ürün güncellendi' : 'Yeni ürün eklendi'); close(); urunler(); }
+    catch (x) { $('#pErr', m).textContent = x.message; btn.disabled = false; }
+  };
+}
+
+/* ---------- E-bülten ---------- */
+async function bulten() {
+  main().innerHTML = `<div class="top"><div><h1>E-bülten</h1><p class="sub">Siteden abone olan e-posta adresleri</p></div><div class="acts"><button class="btn gold" type="button" id="sX">${ico('dl')}Excel indir</button></div></div><div class="panel" id="sl"><div class="empty"><span class="spin"></span></div></div>`;
+  $('#sX').onclick = () => download('/api/admin/subs/export.xlsx', 'e-bulten.xlsx');
+  try { const s = await api('/api/admin/subs'); if (view !== 'bulten') return; $('#sl').innerHTML = s.length ? `<table class="t"><thead><tr><th>E-posta</th><th>Tarih</th></tr></thead><tbody>${s.map(x => `<tr><td>${esc(x.email)}</td><td>${dt(x.created)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Henüz abone yok.</div>'; } catch (e) { $('#sl').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+/* ---------- Ayarlar ---------- */
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (view === 'ayarlar') ayarlar(); });
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+async function ayarlar() {
+  let st = { paketKapali: false }, users = [];
+  try { [st, users] = await Promise.all([api('/api/admin/settings'), api('/api/admin/users')]); } catch (e) {}
+  if (view !== 'ayarlar') return;
+  const notif = 'Notification' in window ? Notification.permission : 'yok';
+  main().innerHTML = `
+  <div class="top"><div><h1>Ayarlar</h1><p class="sub">${esc(ME.name)} (${ME.role === 'admin' ? 'Yönetici' : 'Kullanıcı'})</p></div></div>
+  <div class="grid2" style="margin-top:0">
+   <div class="panel"><h2>Bugün</h2>
+    <div class="setrow"><div><b>Paket servisi bugün kapat</b><p>Açıkken müşteriler bugün için paket sipariş veremez, gel-al devam eder. Gece kendiliğinden açılır.</p></div><label class="switch"><input type="checkbox" id="sPk" ${st.paketKapali ? 'checked' : ''} aria-label="Paket servisi bugün kapat"><span></span></label></div>
+    <div class="setrow"><div><b>Yeni sipariş bildirimi</b><p>${notif === 'granted' ? 'Açık. Yeni sipariş gelince bu cihaza bildirim gelir.' : notif === 'denied' ? 'Tarayıcı ayarlarından engellenmiş.' : notif === 'yok' ? 'Bu cihaz bildirimleri desteklemiyor.' : 'Yeni sipariş gelince bu cihaza bildirim gelsin.'}</p></div>${notif === 'default' ? `<button class="btn sm" type="button" id="sNo">${ico('bell')}Aç</button>` : ''}</div>
+    <div class="setrow"><div><b>Uygulamayı yükle</b><p>${standalone() ? 'Uygulama bu cihaza yüklü.' : isIOS ? 'Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye dokunun.' : installEvt ? 'Bu cihaza uygulama olarak yükleyin.' : 'Tarayıcı menüsünden "Uygulamayı yükle" ya da "Ana ekrana ekle"yi seçin.'}</p></div>${installEvt && !standalone() ? `<button class="btn sm gold" type="button" id="sIn">${ico('install')}Yükle</button>` : ''}</div>
+   </div>
+   <div class="panel"><h2>Şifremi değiştir</h2>
+    <form id="pwF" novalidate><div class="field"><label for="pw0">Mevcut şifre</label><input type="password" id="pw0" autocomplete="current-password"></div>
+    <div class="field"><label for="pw1">Yeni şifre (en az 8 karakter)</label><input type="password" id="pw1" autocomplete="new-password"></div>
+    <p class="err" id="pwE"></p><button class="btn" type="submit">Şifreyi değiştir</button></form>
+   </div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>Kullanıcılar</h2>
+   <table class="t"><thead><tr><th>Ad</th><th>Kullanıcı adı</th><th>Yetki</th><th></th></tr></thead><tbody>${users.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${u.role === 'admin' ? 'Yönetici' : 'Kullanıcı'}</td><td style="text-align:right">${ME.role === 'admin' && u.id !== ME.id ? `<button class="btn sm red" type="button" data-ud="${u.id}">Sil</button>` : ''}</td></tr>`).join('')}</tbody></table>
+   ${ME.role === 'admin' ? `<form id="uF" novalidate style="margin-top:16px"><h3 style="font-size:18px;margin-bottom:10px">Yeni kullanıcı ekle</h3>
+    <div class="two"><div class="field"><label for="uN">Ad soyad</label><input type="text" id="uN"></div><div class="field"><label for="uU">Kullanıcı adı</label><input type="text" id="uU" autocapitalize="none" spellcheck="false" placeholder="örn. ayse"></div></div>
+    <div class="two"><div class="field"><label for="uP">Şifre (en az 8 karakter)</label><input type="password" id="uP" autocomplete="new-password"></div><div class="field"><label for="uR">Yetki</label><select id="uR"><option value="user">Kullanıcı (sipariş ve ürün)</option><option value="admin">Yönetici (kullanıcı da ekler)</option></select></div></div>
+    <p class="err" id="uE"></p><button class="btn gold" type="submit">${ico('plus')}Kullanıcı ekle</button></form>` : '<p style="color:var(--muted);font-size:13.5px;margin-top:10px">Kullanıcı eklemek için yönetici yetkisi gerekir.</p>'}
+  </div>`;
+  $('#sPk').onchange = async e => { try { await api('/api/admin/settings', { method: 'PUT', json: { paketKapali: e.target.checked } }); toast(e.target.checked ? 'Bugün paket servis kapatıldı' : 'Paket servis açıldı'); } catch (x) { toast(x.message); e.target.checked = !e.target.checked; } };
+  const no = $('#sNo'); if (no) no.onclick = async () => { await Notification.requestPermission(); ayarlar(); };
+  const inb = $('#sIn'); if (inb) inb.onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; ayarlar(); };
+  $('#pwF').onsubmit = async e => { e.preventDefault(); $('#pwE').textContent = ''; try { await api('/api/admin/password', { method: 'PUT', json: { current: $('#pw0').value, password: $('#pw1').value } }); toast('Şifreniz değiştirildi'); $('#pw0').value = $('#pw1').value = ''; } catch (x) { $('#pwE').textContent = x.message; } };
+  const uf = $('#uF'); if (uf) uf.onsubmit = async e => { e.preventDefault(); $('#uE').textContent = ''; try { await api('/api/admin/users', { method: 'POST', json: { name: $('#uN').value, username: $('#uU').value, password: $('#uP').value, role: $('#uR').value } }); toast('Kullanıcı eklendi'); ayarlar(); } catch (x) { $('#uE').textContent = x.message; } };
+  $$('[data-ud]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Emin misiniz?'; return; } try { await api('/api/admin/users/' + b.dataset.ud, { method: 'DELETE' }); toast('Kullanıcı silindi'); ayarlar(); } catch (x) { toast(x.message); } });
+}
+
+/* ---------- Başlat ---------- */
+async function start() {
+  if (!TOKEN) return showLogin();
+  try { ME = await api('/api/admin/me'); } catch (e) { return showLogin(); }
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#meName').textContent = ME.name; $('#meRole').textContent = ME.role === 'admin' ? 'Yönetici' : 'Kullanıcı';
+  go(location.hash.slice(1) || 'ozet');
+  clearInterval(poll); refreshCount(); poll = setInterval(refreshCount, 30000);
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/panel/sw.js', { scope: '/panel/' }).catch(() => {});
+start();
+})();
