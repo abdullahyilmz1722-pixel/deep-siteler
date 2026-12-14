@@ -238,7 +238,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
       <div class="pot" aria-hidden="true">
         <div class="glow"></div>
         <div class="steam"><i></i><i></i><i></i></div>
-        <img src="img/guvec-hero.webp" width="895" height="683" alt="">
+        <img src="img/guvec-hero.webp" width="931" height="843" alt="">
       </div>
     </div>
     <div class="dots" role="group" aria-label="Sahneler">
@@ -294,7 +294,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
     </div>
     <div class="s-grid">
       <figure class="s-photo">
-        <img src="img/sutlac-masa.jpg" width="1600" height="901" alt="Ahşap masada, üstü kızarmış güveç sütlaç ve kaşık" loading="lazy">
+        <img src="img/sutlac-masa.jpg" width="1300" height="1625" alt="Üstü kızarmış güveç sütlaca daldırılan kaşık" loading="lazy" style="object-position:50% 45%">
         <figcaption><b>“Şekeri, kıvamı, üzerinin yanıklığı tam ayarında.”</b>Google yorumu</figcaption>
       </figure>
       <div class="s-list" id="starList"></div>
@@ -516,8 +516,8 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
   <div class="wrap">
     <h2>Galeri</h2>
     <div class="g-grid" id="gGrid">
-      <button type="button" class="w2 h2"><img src="img/sutlac-masa.jpg" alt="Ahşap masada güveç sütlaç" loading="lazy"></button>
-      <button type="button" class="h2"><img src="img/organik-lezzet.jpg" alt="O Meşhur Sütlaç organik lezzet" loading="lazy"></button>
+      <button type="button" class="w2 h2"><img src="img/g-sutlac.jpg" alt="Toprak güveçlerde fırın sütlaç" loading="lazy"></button>
+      <button type="button" class="h2"><img src="img/organik-lezzet.jpg" alt="Fırında kızaran güveç sütlaçlar" loading="lazy"></button>
       <button type="button"><img src="img/g-kasar.jpg" alt="Menekşe taze kaşar" loading="lazy"></button>
       <button type="button"><img src="img/g-tereyagi.jpg" alt="Menekşe tereyağı" loading="lazy"></button>
       <button type="button" class="w2"><img src="img/g-dil.jpg" alt="Menekşe dil peyniri" loading="lazy"></button>
@@ -824,7 +824,7 @@ const ico=n=>`<svg class="ico"><use href="#i-${n}"/></svg>`;
 /* ---- Ürünler (fiyatlar yönetim panelinden girilir) ---- */
 const BASE=[
  {id:'guvec-sutlac',cat:'Sütlaç',star:1,name:'Güveç Sütlaç',price:250,img:'img/guvec-sutlac.jpg',unit:'250 g, toprak güveçte',desc:'Organik sütten, toprak güveçte fırınlanır. Üstü kızarık, içi ipek kıvamında.'},
- {id:'folyo-sutlac',cat:'Sütlaç',star:1,name:'Folyo Paket Sütlaç',price:150,pos:'64% 66%',img:'img/kase-sutlac.jpg',unit:'250 g, folyo pakette',desc:'Güvecindeki lezzetin aynısı, taşıması kolay folyo pakette.'},
+ {id:'folyo-sutlac',cat:'Sütlaç',star:1,name:'Folyo Paket Sütlaç',price:150,img:'img/folyo-sutlac.jpg',unit:'250 g, folyo pakette',desc:'Güvecindeki lezzetin aynısı, taşıması kolay folyo pakette.'},
  {id:'kasar-1kg',cat:'Peynir',name:'Menekşe Taze Kaşar 1 kg',price:750,img:'img/kasar-1kg.jpg',desc:'Kahvaltı ve tostun vazgeçilmezi, 1 kg blok.'},
  {id:'kasar-400',cat:'Peynir',name:'Menekşe Taze Kaşar 400 g',price:350,img:'img/kasar-400.jpg',desc:'Taze kaşar, 400 g yuvarlak paket.'},
  {id:'tel-peyniri',cat:'Peynir',name:'Menekşe Tel Peyniri 500 g',price:400,img:'img/tel-peyniri.jpg',desc:'Lif lif ayrılan, yarım yağlı tel peyniri.'},
@@ -832,7 +832,7 @@ const BASE=[
  {id:'cerkez-peyniri',cat:'Peynir',name:'Menekşe Çerkez Peyniri 400 g',price:400,img:'img/cerkez-400.jpg',desc:'Hafif tuzlu, yumuşak Çerkez peyniri.'},
  {id:'dil-peyniri',cat:'Peynir',name:'Menekşe Dil Peyniri 350 g',price:300,img:'img/dil-peyniri.jpg',desc:'Uzayan, katmanlı dil peyniri.'},
  {id:'isli-peynir',cat:'Peynir',name:'İsli Peynir 300 g',price:300,img:'img/isli-peynir.jpg',desc:'Hafif isli aromasıyla.'},
- {id:'orgu-peyniri',cat:'Peynir',name:'Menekşe Örgü Peyniri 250 g',price:150,icon:'cheese',desc:'Elde örülen, kahvaltılık örgü peyniri.'},
+ {id:'orgu-peyniri',cat:'Peynir',name:'Menekşe Örgü Peyniri 250 g',price:150,img:'img/orgu-peyniri.jpg',desc:'Elde örülen, kahvaltılık örgü peyniri.'},
  {id:'tereyagi',cat:'Tereyağı',name:'Menekşe Tereyağı 500 g',price:400,img:'img/tereyagi.jpg',desc:'Kahvaltıya ve yemeğe, 500 g.'},
  {id:'comlek-yogurt',cat:'Yoğurt',name:'Menekşe Çömlek Yoğurt 800 g',price:300,img:'img/comlek-yogurt.jpg',desc:'Toprak çömlekte mayalanmış yoğurt.'},
  {id:'tava-yogurt',cat:'Yoğurt',name:'Menekşe Tava Yoğurt 2 kg',price:300,img:'img/yogurt.jpg',desc:'Kalabalık sofralar için 2 kg tava yoğurt.'}
