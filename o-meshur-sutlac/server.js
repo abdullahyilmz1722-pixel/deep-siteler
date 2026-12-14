@@ -36,6 +36,17 @@ const putSet = (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CO
 let SECRET = getSet('jwt_secret', null);
 if (!SECRET) { SECRET = crypto.randomBytes(48).toString('hex'); putSet('jwt_secret', SECRET); }
 
+/* Tek yönetim hesabı: ADMIN_RESET="kullanici:sifre" bir kez uygulanır, eski oturumlar kapanır */
+if (process.env.ADMIN_RESET && process.env.ADMIN_RESET.includes(':')) {
+  const mark = crypto.createHash('sha256').update(process.env.ADMIN_RESET).digest('hex');
+  if (getSet('admin_reset', '') !== mark) {
+    const i = process.env.ADMIN_RESET.indexOf(':');
+    const un = process.env.ADMIN_RESET.slice(0, i).trim().toLowerCase(), pw = process.env.ADMIN_RESET.slice(i + 1);
+    db.transaction(() => { db.prepare('DELETE FROM users').run(); db.prepare('INSERT INTO users(username,name,pass,role,created) VALUES(?,?,?,?,?)').run(un, 'Meşhur Sütlaç', bcrypt.hashSync(pw, 10), 'admin', Date.now()); })();
+    putSet('admin_reset', mark); console.log('Yönetim hesabı güncellendi');
+  }
+}
+
 /* İlk açılışta ürün listesi (fiyatlar KDV dahil) */
 if (!db.prepare('SELECT COUNT(*) c FROM products').get().c) {
   const seed = [
