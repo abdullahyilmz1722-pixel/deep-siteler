@@ -206,20 +206,20 @@ document.addEventListener('click', async e => {
   }
 });
 function editProduct(p) {
-  const cats = [...new Set(prods.map(x => x.cat).concat(['Sütlaç', 'Peynir', 'Yoğurt', 'Tereyağı']))];
+  const cats = [...new Set(['Sütlaç', 'Peynir', 'Yoğurt', 'Tereyağı'].concat(prods.map(x => x.cat)))];
+  const curCat = p ? p.cat : '';
   const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
   m.innerHTML = `<form class="box" novalidate>
    <h2>${p ? 'Ürünü düzenle' : 'Yeni ürün'}</h2>
    <div class="imgpick"><div class="pv" id="pv" style="${p && p.img ? `background-image:url('${esc(p.img.startsWith('/') ? p.img : '/' + p.img)}')` : ''}"></div>
     <div><span class="lbl">Ürün görseli</span><p style="color:var(--muted);font-size:13px;margin:4px 0 10px">JPG, PNG veya WEBP, en fazla 10 MB. 4:3 oranında kırpılır.</p><label class="btn line sm" style="cursor:pointer;position:relative;overflow:hidden">Görsel seç<input type="file" id="pImg" accept="image/jpeg,image/png,image/webp" style="position:absolute;width:1px;height:1px;opacity:0"></label> <span id="pFn" style="font-size:13px;color:var(--muted)">${p && p.img ? 'Mevcut görsel kullanılıyor' : 'Görsel seçilmedi'}</span></div></div>
    <div class="field"><label for="pName">Ürün adı</label><input type="text" id="pName" value="${esc(p ? p.name : '')}" placeholder="Örn. Menekşe Taze Kaşar 400 g"></div>
-   <div class="two"><div class="field"><label for="pCat">Kategori</label><input type="text" id="pCat" list="catList" value="${esc(p ? p.cat : 'Peynir')}"><datalist id="catList">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+   <div class="two"><div class="field"><label for="pCat">Ürün kategorisi</label><select id="pCat">${p ? '' : '<option value="" selected disabled>Kategori seçin</option>'}${cats.map(c => `<option value="${esc(c)}" ${c === curCat ? 'selected' : ''}>${esc(c)}${c === 'Sütlaç' ? ' (Sütlaçlarımız bölümünde)' : ''}</option>`).join('')}<option value="__yeni">+ Yeni kategori belirle</option></select>
+    <input type="text" id="pCatNew" placeholder="Yeni kategori adı, örn. Bal" hidden style="margin-top:8px"></div>
    <div class="field"><label for="pPrice">Fiyat (₺, KDV dahil)</label><input type="number" id="pPrice" min="0" step="0.5" inputmode="decimal" value="${p && p.price != null ? p.price : ''}"></div></div>
    <div class="field"><label for="pDesc">Kısa açıklama</label><textarea id="pDesc">${esc(p ? p.desc : '')}</textarea></div>
    <div class="two"><div class="field"><label for="pUnit">Etiket (isteğe bağlı)</label><input type="text" id="pUnit" value="${esc(p ? p.unit : '')}" placeholder="Örn. 250 g, toprak güveçte"></div>
    <div class="field"><label for="pSort">Sıra</label><input type="number" id="pSort" value="${p ? p.sort : 99}"></div></div>
-   <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="pStar" ${p && p.star ? 'checked' : ''}>Sütlaçlarımız bölümünde büyük göster</label>
-   <label class="chk"><input type="checkbox" id="pOff" ${p && p.off ? 'checked' : ''}>Tükendi (sitede satışa kapalı)</label>
    <p class="err" id="pErr" role="alert" style="margin-top:10px"></p>
    <div class="mfoot">${p ? '<button class="btn red" type="button" id="pDel" style="margin-right:auto">Ürünü kaldır</button>' : ''}<button class="btn line" type="button" id="pCancel">Vazgeç</button><button class="btn gold" type="submit" id="pSave">Kaydet</button></div>
   </form>`;
@@ -227,6 +227,7 @@ function editProduct(p) {
   const close = () => m.remove();
   $('#pCancel', m).onclick = close; m.addEventListener('click', e => { if (e.target === m) close(); });
   m.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  $('#pCat', m).onchange = e => { const n = e.target.value === '__yeni'; $('#pCatNew', m).hidden = !n; if (n) $('#pCatNew', m).focus(); };
   $('#pImg', m).onchange = e => { const f = e.target.files[0]; if (f) { $('#pv', m).style.backgroundImage = `url('${URL.createObjectURL(f)}')`; $('#pFn', m).textContent = f.name; } };
   if (p) $('#pDel', m).onclick = async () => {
     const b = $('#pDel', m);
@@ -235,7 +236,9 @@ function editProduct(p) {
   };
   $('form', m).onsubmit = async e => {
     e.preventDefault(); const btn = $('#pSave', m); btn.disabled = true; $('#pErr', m).textContent = '';
-    const f = fd({ name: $('#pName', m).value, cat: $('#pCat', m).value, price: $('#pPrice', m).value, desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, sort: $('#pSort', m).value, star: $('#pStar', m).checked, off: $('#pOff', m).checked });
+    let cat = $('#pCat', m).value; if (cat === '__yeni') cat = $('#pCatNew', m).value.trim();
+    if (!cat) { $('#pErr', m).textContent = cat === '' && $('#pCat', m).value === '__yeni' ? 'Yeni kategorinin adını yazın.' : 'Ürün kategorisini seçin.'; btn.disabled = false; return; }
+    const f = fd({ name: $('#pName', m).value, cat, price: $('#pPrice', m).value, desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, sort: $('#pSort', m).value, star: cat.toLocaleLowerCase('tr') === 'sütlaç', off: p ? p.off : false });
     const file = $('#pImg', m).files[0]; if (file) f.append('image', file);
     try { await api(p ? '/api/admin/products/' + encodeURIComponent(p.id) : '/api/admin/products', { method: p ? 'PUT' : 'POST', body: f }); toast(p ? 'Ürün güncellendi' : 'Yeni ürün eklendi'); close(); urunler(); }
     catch (x) { $('#pErr', m).textContent = x.message; btn.disabled = false; }
