@@ -31,6 +31,7 @@ CREATE INDEX IF NOT EXISTS visits_day ON visits(day);
 CREATE INDEX IF NOT EXISTS orders_created ON orders(created);
 CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
 `);
+if (!db.prepare("SELECT 1 FROM pragma_table_info('products') WHERE name='old_price'").get()) db.exec('ALTER TABLE products ADD COLUMN old_price REAL');
 const getSet = (k, d) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r ? JSON.parse(r.v) : d; };
 const putSet = (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
 let SECRET = getSet('jwt_secret', null);
@@ -127,7 +128,7 @@ app.use(compression({ filter: (req, res) => !req.path.startsWith('/api/admin/eve
 app.use(express.json({ limit: '200kb' }));
 app.use((req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); res.set('Referrer-Policy', 'strict-origin-when-cross-origin'); next(); });
 
-const pubProduct = p => ({ id: p.id, cat: p.cat, name: p.name, unit: p.unit || '', desc: p.descr || '', price: p.price, img: p.img || '', star: !!p.star, off: !!p.off });
+const pubProduct = p => ({ id: p.id, cat: p.cat, name: p.name, unit: p.unit || '', desc: p.descr || '', price: p.price, oldPrice: p.old_price && p.price && p.old_price > p.price ? p.old_price : null, img: p.img || '', star: !!p.star, off: !!p.off });
 
 app.get('/api/products', (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -339,10 +340,13 @@ async function saveImage(file, id) {
 function productFields(b) {
   const price = b.price === '' || b.price == null ? null : Math.round(+String(b.price).replace(',', '.') * 100) / 100;
   if (price != null && !(price >= 0 && price < 1e6)) throw new Error('Fiyatı rakamla yazın.');
+  const old = b.oldPrice === '' || b.oldPrice == null ? null : Math.round(+String(b.oldPrice).replace(',', '.') * 100) / 100;
+  if (old != null && !(old >= 0 && old < 1e6)) throw new Error('İndirimsiz fiyatı rakamla yazın.');
+  if (old != null && (price == null || old <= price)) throw new Error('Üstü çizili fiyat, satış fiyatından yüksek olmalı.');
   const cat = clean(b.cat, 40); const name = clean(b.name, 90);
   if (name.length < 2) throw new Error('Ürün adı gerekli.');
   if (cat.length < 2) throw new Error('Kategori gerekli.');
-  return { cat, name, unit: clean(b.unit, 60), descr: clean(b.desc, 300), price, star: b.star === '1' || b.star === true ? 1 : 0, off: b.off === '1' || b.off === true ? 1 : 0, sort: Math.floor(+b.sort || 0) };
+  return { cat, name, unit: clean(b.unit, 60), descr: clean(b.desc, 300), price, old_price: old, star: b.star === '1' || b.star === true ? 1 : 0, off: b.off === '1' || b.off === true ? 1 : 0, sort: Math.floor(+b.sort || 0) };
 }
 app.get('/api/admin/products', (req, res) => res.json(db.prepare('SELECT * FROM products WHERE active=1 ORDER BY star DESC, sort, name').all().map(p => ({ ...pubProduct(p), sort: p.sort, updated: p.updated }))));
 app.post('/api/admin/products', upload.single('image'), async (req, res) => {
@@ -350,7 +354,7 @@ app.post('/api/admin/products', upload.single('image'), async (req, res) => {
     const f = productFields(req.body || {});
     let id = slug(f.name); if (db.prepare('SELECT 1 FROM products WHERE id=?').get(id)) id += '-' + Date.now().toString(36).slice(-4);
     const img = await saveImage(req.file, id);
-    db.prepare('INSERT INTO products(id,cat,name,unit,descr,price,img,star,off,sort,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(id, f.cat, f.name, f.unit, f.descr, f.price, img || '', f.star, f.off, f.sort || 999, Date.now());
+    db.prepare('INSERT INTO products(id,cat,name,unit,descr,price,old_price,img,star,off,sort,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(id, f.cat, f.name, f.unit, f.descr, f.price, f.old_price, img || '', f.star, f.off, f.sort || 999, Date.now());
     res.json(pubProduct(db.prepare('SELECT * FROM products WHERE id=?').get(id)));
   } catch (e) { res.status(400).json({ error: e.message || 'Ürün kaydedilemedi.' }); }
 });
@@ -360,7 +364,7 @@ app.put('/api/admin/products/:id', upload.single('image'), async (req, res) => {
     if (!p) return res.status(404).json({ error: 'Ürün bulunamadı.' });
     const f = productFields(req.body || {});
     const img = (await saveImage(req.file, p.id)) || p.img;
-    db.prepare('UPDATE products SET cat=?,name=?,unit=?,descr=?,price=?,img=?,star=?,off=?,sort=?,updated=? WHERE id=?').run(f.cat, f.name, f.unit, f.descr, f.price, img, f.star, f.off, f.sort, Date.now(), p.id);
+    db.prepare('UPDATE products SET cat=?,name=?,unit=?,descr=?,price=?,old_price=?,img=?,star=?,off=?,sort=?,updated=? WHERE id=?').run(f.cat, f.name, f.unit, f.descr, f.price, f.old_price, img, f.star, f.off, f.sort, Date.now(), p.id);
     res.json(pubProduct(db.prepare('SELECT * FROM products WHERE id=?').get(p.id)));
   } catch (e) { res.status(400).json({ error: e.message || 'Ürün kaydedilemedi.' }); }
 });

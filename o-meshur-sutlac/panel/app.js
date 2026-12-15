@@ -218,14 +218,14 @@ async function urunler() {
   $('#pNew').onclick = () => editProduct(null);
   try { prods = await api('/api/admin/products'); } catch (e) { $('#pgrid').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   if (view !== 'urunler') return;
-  $('#pgrid').innerHTML = prods.map(p => `<article class="pc"><div class="ph">${p.img ? `<img src="${esc(p.img.startsWith('/') ? p.img : '/' + p.img)}" alt="" loading="lazy">` : ''}<div class="tags">${p.star ? '<span class="badge n">Sütlaç bölümü</span>' : ''}${p.off ? '<span class="badge x">Tükendi</span>' : ''}</div></div><div class="in"><b>${nb(p.name)}</b><span class="m" style="color:var(--muted);font-size:13px">${esc(p.cat)}</span><span class="pr">${p.price != null ? tl(p.price) : 'Fiyat yok'}</span><div class="row"><button class="btn sm" type="button" data-pe="${esc(p.id)}">Düzenle</button><button class="btn sm line" type="button" data-po="${esc(p.id)}">${p.off ? 'Satışa aç' : 'Tükendi yap'}</button></div></div></article>`).join('') || '<div class="empty">Ürün yok.</div>';
+  $('#pgrid').innerHTML = prods.map(p => `<article class="pc"><div class="ph">${p.img ? `<img src="${esc(p.img.startsWith('/') ? p.img : '/' + p.img)}" alt="" loading="lazy">` : ''}<div class="tags">${p.star ? '<span class="badge n">Sütlaç bölümü</span>' : ''}${p.off ? '<span class="badge x">Tükendi</span>' : ''}</div></div><div class="in"><b>${nb(p.name)}</b><span class="m" style="color:var(--muted);font-size:13px">${esc(p.cat)}</span><span class="pr">${p.price != null ? tl(p.price) : 'Fiyat yok'}${p.oldPrice ? ` <s style="color:var(--muted);font-weight:600;font-size:14px">${tl(p.oldPrice)}</s> <span class="badge x">%${Math.round((1 - p.price / p.oldPrice) * 100)}</span>` : ''}</span><div class="row"><button class="btn sm" type="button" data-pe="${esc(p.id)}">Düzenle</button><button class="btn sm line" type="button" data-po="${esc(p.id)}">${p.off ? 'Satışa aç' : 'Tükendi yap'}</button></div></div></article>`).join('') || '<div class="empty">Ürün yok.</div>';
 }
 const fd = p => { const f = new FormData(); Object.entries(p).forEach(([k, v]) => f.append(k, v === true ? '1' : v === false ? '0' : v ?? '')); return f; };
 document.addEventListener('click', async e => {
   const ed = e.target.closest('[data-pe]'); if (ed) { editProduct(prods.find(p => p.id === ed.dataset.pe)); return; }
   const off = e.target.closest('[data-po]'); if (off) {
     const p = prods.find(x => x.id === off.dataset.po); off.disabled = true;
-    try { await api('/api/admin/products/' + encodeURIComponent(p.id), { method: 'PUT', body: fd({ cat: p.cat, name: p.name, unit: p.unit, desc: p.desc, price: p.price ?? '', star: p.star, off: !p.off, sort: p.sort }) }); toast(p.off ? 'Ürün satışa açıldı' : 'Ürün tükendi olarak işaretlendi'); urunler(); } catch (x) { toast(x.message); off.disabled = false; }
+    try { await api('/api/admin/products/' + encodeURIComponent(p.id), { method: 'PUT', body: fd({ cat: p.cat, name: p.name, unit: p.unit, desc: p.desc, price: p.price ?? '', oldPrice: p.oldPrice ?? '', star: p.star, off: !p.off, sort: p.sort }) }); toast(p.off ? 'Ürün satışa açıldı' : 'Ürün tükendi olarak işaretlendi'); urunler(); } catch (x) { toast(x.message); off.disabled = false; }
   }
 });
 function editProduct(p) {
@@ -240,6 +240,7 @@ function editProduct(p) {
    <div class="two"><div class="field"><label for="pCat">Ürün kategorisi</label><select id="pCat">${p ? '' : '<option value="" selected disabled>Kategori seçin</option>'}${cats.map(c => `<option value="${esc(c)}" ${c === curCat ? 'selected' : ''}>${esc(c)}${c === 'Sütlaç' ? ' (Sütlaçlarımız bölümünde)' : ''}</option>`).join('')}<option value="__yeni">+ Yeni kategori belirle</option></select>
     <input type="text" id="pCatNew" placeholder="Yeni kategori adı, örn. Bal" hidden style="margin-top:8px"></div>
    <div class="field"><label for="pPrice">Fiyat (₺, KDV dahil)</label><input type="number" id="pPrice" min="0" step="0.5" inputmode="decimal" value="${p && p.price != null ? p.price : ''}"></div></div>
+   <div class="field"><label for="pOld">İndirimden önceki fiyat (₺, üstü çizili görünür)</label><input type="number" id="pOld" min="0" step="0.5" inputmode="decimal" value="${p && p.oldPrice != null ? p.oldPrice : ''}" placeholder="İndirim yoksa boş bırakın"></div>
    <div class="field"><label for="pDesc">Kısa açıklama</label><textarea id="pDesc">${esc(p ? p.desc : '')}</textarea></div>
    <div class="field"><label for="pUnit">Etiket (isteğe bağlı)</label><input type="text" id="pUnit" value="${esc(p ? p.unit : '')}" placeholder="Örn. 250 g, toprak güveçte"></div>
    <p class="err" id="pErr" role="alert" style="margin-top:10px"></p>
@@ -260,7 +261,7 @@ function editProduct(p) {
     e.preventDefault(); const btn = $('#pSave', m); btn.disabled = true; $('#pErr', m).textContent = '';
     let cat = $('#pCat', m).value; if (cat === '__yeni') cat = $('#pCatNew', m).value.trim();
     if (!cat) { $('#pErr', m).textContent = cat === '' && $('#pCat', m).value === '__yeni' ? 'Yeni kategorinin adını yazın.' : 'Ürün kategorisini seçin.'; btn.disabled = false; return; }
-    const f = fd({ name: $('#pName', m).value, cat, price: $('#pPrice', m).value, desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, sort: p ? p.sort : 999, star: cat.toLocaleLowerCase('tr') === 'sütlaç', off: p ? p.off : false });
+    const f = fd({ name: $('#pName', m).value, cat, price: $('#pPrice', m).value, oldPrice: $('#pOld', m).value, desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, sort: p ? p.sort : 999, star: cat.toLocaleLowerCase('tr') === 'sütlaç', off: p ? p.off : false });
     const file = $('#pImg', m).files[0]; if (file) f.append('image', file);
     try { await api(p ? '/api/admin/products/' + encodeURIComponent(p.id) : '/api/admin/products', { method: p ? 'PUT' : 'POST', body: f }); toast(p ? 'Ürün güncellendi' : 'Yeni ürün eklendi'); close(); urunler(); }
     catch (x) { $('#pErr', m).textContent = x.message; btn.disabled = false; }
