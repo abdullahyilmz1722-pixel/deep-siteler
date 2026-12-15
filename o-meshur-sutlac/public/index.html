@@ -1091,12 +1091,12 @@ try{fetch('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'
 
 /* İndirim: üstü çizili fiyat */
 .prices{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.oldp{color:var(--muted);font-weight:600;font-size:.82em;text-decoration:line-through;text-decoration-color:var(--warn);text-decoration-thickness:2px}
+.oldp{color:#7A4A3A;font-weight:700;font-size:1em;text-decoration:line-through;text-decoration-color:var(--warn);text-decoration-thickness:2.5px}
 .star .ph,.mini .ph,.pd .ph{position:relative}
-.disc{position:absolute;left:10px;top:10px;z-index:2;background:var(--warn);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 11px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.disc{position:absolute;left:10px;top:10px;z-index:2;background:var(--warn);color:#fff;font-weight:800;font-size:16px;line-height:1.2;border-radius:999px;padding:7px 15px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 .disc.in{position:static;align-self:center;box-shadow:none}
 .mini .row .prices{gap:6px}
-@media (max-width:560px){.disc{left:6px;top:6px;font-size:11px;padding:3px 8px}}
+@media (max-width:560px){.disc{left:6px;top:6px;font-size:13px;padding:5px 10px}}
 /* Telefon: biraz daha küçük yazılar, birimler satır sonunda kopmaz */
 @media (max-width:640px){
  body{font-size:15.5px}
