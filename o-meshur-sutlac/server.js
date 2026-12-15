@@ -17,6 +17,26 @@ const PORT = process.env.PORT || 3000;
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const UPLOADS = path.join(DATA, 'uploads');
 fs.mkdirSync(UPLOADS, { recursive: true });
+const MEDIA = path.join(DATA, 'media');
+fs.mkdirSync(MEDIA, { recursive: true });
+/* Giriş videosu (Pexels, ücretsiz ticari lisans): sunucu ilk açılışta bir kez indirip kalıcı diskte tutar */
+const HERO = {
+  'hero-1080.mp4': 'https://videos.pexels.com/video-files/855340/855340-hd_1920_1080_25fps.mp4',
+  'hero-720.mp4': 'https://videos.pexels.com/video-files/855340/855340-hd_1280_720_25fps.mp4',
+  'hero.jpg': 'https://images.pexels.com/videos/855340/free-video-855340.jpg?auto=compress&cs=tinysrgb&w=1920'
+};
+(async () => {
+  for (const [name, url] of Object.entries(HERO)) {
+    const dest = path.join(MEDIA, name), mark = dest + '.src';
+    try {
+      if (fs.existsSync(dest) && fs.existsSync(mark) && fs.readFileSync(mark, 'utf8') === url) continue;
+      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const tmp = dest + '.tmp'; fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer())); fs.renameSync(tmp, dest); fs.writeFileSync(mark, url);
+      console.log('Medya indirildi:', name);
+    } catch (e) { console.error('Medya indirilemedi:', name, e.message); }
+  }
+})();
 
 /* ---------- Veritabanı ---------- */
 const db = new Database(path.join(DATA, 'meshur.db'));
@@ -395,6 +415,7 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Bulunamadı.' }));
 
 /* ---------- Statik dosyalar ---------- */
 app.use('/uploads', express.static(UPLOADS, { maxAge: '30d', immutable: true }));
+app.use('/media', (req, res, next) => /\.(src|tmp)$/.test(req.path) ? res.status(404).end() : next(), express.static(MEDIA, { maxAge: '7d' }));
 app.use('/panel', express.static(path.join(__dirname, 'panel'), { maxAge: 0 }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', setHeaders: (res, p) => { if (p.endsWith('.html')) res.set('Cache-Control', 'no-cache'); } }));
 app.use((err, req, res, next) => { console.error(err); res.status(err.status || 500).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Görsel en fazla 10 MB olabilir.' : 'Beklenmeyen bir hata oluştu.' }); });

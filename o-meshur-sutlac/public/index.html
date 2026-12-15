@@ -217,7 +217,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
 <section class="hero" id="anasayfa" aria-label="Giriş">
   <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">O Meşhur Sütlaç, Darıca: organik sütten güveç sütlaç</h1>
   <div class="stage" id="stage">
-    <div class="scene-bg on" data-i="0"><video muted playsinline loop preload="auto" poster="vid/cayir.jpg" aria-hidden="true"><source src="vid/cayir.mp4" type="video/mp4"></video></div>
+    <div class="scene-bg on" data-i="0"><video id="heroVid" muted playsinline loop autoplay preload="auto" poster="/media/hero.jpg" aria-hidden="true"></video></div>
     <div class="scene-bg" data-i="1"><video muted playsinline loop preload="metadata" poster="vid/inek.jpg" aria-hidden="true"><source src="vid/inek.mp4" type="video/mp4"></video></div>
     <div class="scene-bg" data-i="2"><video muted playsinline loop preload="metadata" poster="vid/sut.jpg" aria-hidden="true"><source src="vid/sut.mp4" type="video/mp4"></video></div>
     <div class="scene-bg final" data-i="3"></div>
@@ -1041,6 +1041,8 @@ function route(){const h=decodeURIComponent(location.hash.slice(1));
 addEventListener('hashchange',route);
 
 /* ---- Kaydırmalı giriş ---- */
+/* Giriş videosu: yeşil çayırda inekler (Full HD; telefonda daha hafif 720p), olmazsa eski video */
+(()=>{const v=$('#heroVid');if(!v)return;const big=innerWidth>900;let fb=false;v.onerror=null;v.addEventListener('error',()=>{if(fb)return;fb=true;v.poster='vid/cayir.jpg';v.src='vid/cayir.mp4';v.play().catch(()=>{})},true);v.src=big?'/media/hero-1080.mp4':'/media/hero-720.mp4';})();
 const hero=$('#anasayfa'),stage=$('#stage'),layers=$$('.scene-bg',stage),texts=$$('.scene-text',stage),dots=$$('.dots button',stage),vids=$$('video',stage);
 let cur=0,heroOn=true,raf=0;const mobHero={matches:true};
 function heroTick(){raf=0;if($('#home').hidden)return;const r=hero.getBoundingClientRect();const total=hero.offsetHeight-stage.offsetHeight;const p=Math.min(1,Math.max(0,-r.top/(total||1)));stage.style.setProperty('--p',p.toFixed(4));
