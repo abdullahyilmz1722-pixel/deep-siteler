@@ -239,8 +239,12 @@ function editProduct(p) {
    <div class="field"><label for="pName">Ürün adı</label><input type="text" id="pName" value="${esc(p ? p.name : '')}" placeholder="Örn. Menekşe Taze Kaşar 400 g"></div>
    <div class="two"><div class="field"><label for="pCat">Ürün kategorisi</label><select id="pCat">${p ? '' : '<option value="" selected disabled>Kategori seçin</option>'}${cats.map(c => `<option value="${esc(c)}" ${c === curCat ? 'selected' : ''}>${esc(c)}${c === 'Sütlaç' ? ' (Sütlaçlarımız bölümünde)' : ''}</option>`).join('')}<option value="__yeni">+ Yeni kategori belirle</option></select>
     <input type="text" id="pCatNew" placeholder="Yeni kategori adı, örn. Bal" hidden style="margin-top:8px"></div>
-   <div class="field"><label for="pPrice">Fiyat (₺, KDV dahil)</label><input type="number" id="pPrice" min="0" step="0.5" inputmode="decimal" value="${p && p.price != null ? p.price : ''}"></div></div>
-   <div class="field"><label for="pOld">İndirimden önceki fiyat (₺, üstü çizili görünür)</label><input type="number" id="pOld" min="0" step="0.5" inputmode="decimal" value="${p && p.oldPrice != null ? p.oldPrice : ''}" placeholder="İndirim yoksa boş bırakın"></div>
+   <div class="field"><label for="pPrice">Normal fiyat (₺, KDV dahil)</label><input type="number" id="pPrice" min="0" step="0.5" inputmode="decimal" value="${p ? (p.oldPrice ?? p.price ?? '') : ''}"></div></div>
+   <div class="disc-box">
+    <div class="two"><div class="field"><label for="pPct">İndirim (%)</label><input type="number" id="pPct" min="0" max="90" step="1" inputmode="decimal" value="${p && p.oldPrice && p.price ? Math.round((1 - p.price / p.oldPrice) * 1000) / 10 : ''}" placeholder="İndirim yoksa boş"></div>
+    <div class="field"><label for="pSale">İndirimli satış fiyatı (₺)</label><input type="number" id="pSale" min="0" step="0.5" inputmode="decimal" value="${p && p.oldPrice ? p.price : ''}" placeholder="Otomatik hesaplanır"></div></div>
+    <p class="disc-info" id="pInfo"></p>
+   </div>
    <div class="field"><label for="pDesc">Kısa açıklama</label><textarea id="pDesc">${esc(p ? p.desc : '')}</textarea></div>
    <div class="field"><label for="pUnit">Etiket (isteğe bağlı)</label><input type="text" id="pUnit" value="${esc(p ? p.unit : '')}" placeholder="Örn. 250 g, toprak güveçte"></div>
    <p class="err" id="pErr" role="alert" style="margin-top:10px"></p>
@@ -250,6 +254,18 @@ function editProduct(p) {
   const close = () => m.remove();
   $('#pCancel', m).onclick = close; m.addEventListener('click', e => { if (e.target === m) close(); });
   m.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  const num2 = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+  const r2 = n => Math.round(n * 100) / 100;
+  const info = () => {
+    const base = num2($('#pPrice', m).value), sale = num2($('#pSale', m).value), el = $('#pInfo', m);
+    if (base && sale != null && sale < base) el.innerHTML = `Müşteri <b>${tl(sale)}</b> öder · İndirim tutarı <b>${tl(r2(base - sale))}</b> (%${Math.round((1 - sale / base) * 1000) / 10}) · Sitede <s>${tl(base)}</s> üstü çizili görünür`;
+    else if (base) el.innerHTML = `İndirim yok. Müşteri <b>${tl(base)}</b> öder.`;
+    else el.textContent = '';
+  };
+  $('#pPct', m).oninput = () => { const base = num2($('#pPrice', m).value), pc = num2($('#pPct', m).value); $('#pSale', m).value = base && pc > 0 && pc < 100 ? r2(base * (1 - pc / 100)) : ''; info(); };
+  $('#pSale', m).oninput = () => { const base = num2($('#pPrice', m).value), sl = num2($('#pSale', m).value); $('#pPct', m).value = base && sl != null && sl < base ? Math.round((1 - sl / base) * 1000) / 10 : ''; info(); };
+  $('#pPrice', m).oninput = () => { if (num2($('#pPct', m).value) > 0) $('#pPct', m).oninput(); else info(); };
+  info();
   $('#pCat', m).onchange = e => { const n = e.target.value === '__yeni'; $('#pCatNew', m).hidden = !n; if (n) $('#pCatNew', m).focus(); };
   $('#pImg', m).onchange = e => { const f = e.target.files[0]; if (f) { $('#pv', m).style.backgroundImage = `url('${URL.createObjectURL(f)}')`; $('#pFn', m).textContent = f.name; } };
   if (p) $('#pDel', m).onclick = async () => {
@@ -261,7 +277,7 @@ function editProduct(p) {
     e.preventDefault(); const btn = $('#pSave', m); btn.disabled = true; $('#pErr', m).textContent = '';
     let cat = $('#pCat', m).value; if (cat === '__yeni') cat = $('#pCatNew', m).value.trim();
     if (!cat) { $('#pErr', m).textContent = cat === '' && $('#pCat', m).value === '__yeni' ? 'Yeni kategorinin adını yazın.' : 'Ürün kategorisini seçin.'; btn.disabled = false; return; }
-    const f = fd({ name: $('#pName', m).value, cat, price: $('#pPrice', m).value, oldPrice: $('#pOld', m).value, desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, sort: p ? p.sort : 999, star: cat.toLocaleLowerCase('tr') === 'sütlaç', off: p ? p.off : false });
+    const f = fd({ name: $('#pName', m).value, cat, ...(() => { const base = num2($('#pPrice', m).value), sale = num2($('#pSale', m).value); return base != null && sale != null && sale > 0 && sale < base ? { price: sale, oldPrice: base } : { price: $('#pPrice', m).value, oldPrice: '' }; })(), desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, sort: p ? p.sort : 999, star: cat.toLocaleLowerCase('tr') === 'sütlaç', off: p ? p.off : false });
     const file = $('#pImg', m).files[0]; if (file) f.append('image', file);
     try { await api(p ? '/api/admin/products/' + encodeURIComponent(p.id) : '/api/admin/products', { method: p ? 'PUT' : 'POST', body: f }); toast(p ? 'Ürün güncellendi' : 'Yeni ürün eklendi'); close(); urunler(); }
     catch (x) { $('#pErr', m).textContent = x.message; btn.disabled = false; }
