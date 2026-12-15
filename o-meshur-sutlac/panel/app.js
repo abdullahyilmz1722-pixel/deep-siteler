@@ -241,8 +241,7 @@ function editProduct(p) {
     <input type="text" id="pCatNew" placeholder="Yeni kategori adı, örn. Bal" hidden style="margin-top:8px"></div>
    <div class="field"><label for="pPrice">Fiyat (₺, KDV dahil)</label><input type="number" id="pPrice" min="0" step="0.5" inputmode="decimal" value="${p && p.price != null ? p.price : ''}"></div></div>
    <div class="field"><label for="pDesc">Kısa açıklama</label><textarea id="pDesc">${esc(p ? p.desc : '')}</textarea></div>
-   <div class="two"><div class="field"><label for="pUnit">Etiket (isteğe bağlı)</label><input type="text" id="pUnit" value="${esc(p ? p.unit : '')}" placeholder="Örn. 250 g, toprak güveçte"></div>
-   <div class="field"><label for="pSort">Sıra</label><input type="number" id="pSort" value="${p ? p.sort : 99}"></div></div>
+   <div class="field"><label for="pUnit">Etiket (isteğe bağlı)</label><input type="text" id="pUnit" value="${esc(p ? p.unit : '')}" placeholder="Örn. 250 g, toprak güveçte"></div>
    <p class="err" id="pErr" role="alert" style="margin-top:10px"></p>
    <div class="mfoot">${p ? '<button class="btn red" type="button" id="pDel" style="margin-right:auto">Ürünü kaldır</button>' : ''}<button class="btn line" type="button" id="pCancel">Vazgeç</button><button class="btn gold" type="submit" id="pSave">Kaydet</button></div>
   </form>`;
@@ -261,7 +260,7 @@ function editProduct(p) {
     e.preventDefault(); const btn = $('#pSave', m); btn.disabled = true; $('#pErr', m).textContent = '';
     let cat = $('#pCat', m).value; if (cat === '__yeni') cat = $('#pCatNew', m).value.trim();
     if (!cat) { $('#pErr', m).textContent = cat === '' && $('#pCat', m).value === '__yeni' ? 'Yeni kategorinin adını yazın.' : 'Ürün kategorisini seçin.'; btn.disabled = false; return; }
-    const f = fd({ name: $('#pName', m).value, cat, price: $('#pPrice', m).value, desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, sort: $('#pSort', m).value, star: cat.toLocaleLowerCase('tr') === 'sütlaç', off: p ? p.off : false });
+    const f = fd({ name: $('#pName', m).value, cat, price: $('#pPrice', m).value, desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, sort: p ? p.sort : 999, star: cat.toLocaleLowerCase('tr') === 'sütlaç', off: p ? p.off : false });
     const file = $('#pImg', m).files[0]; if (file) f.append('image', file);
     try { await api(p ? '/api/admin/products/' + encodeURIComponent(p.id) : '/api/admin/products', { method: p ? 'PUT' : 'POST', body: f }); toast(p ? 'Ürün güncellendi' : 'Yeni ürün eklendi'); close(); urunler(); }
     catch (x) { $('#pErr', m).textContent = x.message; btn.disabled = false; }
