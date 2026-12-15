@@ -174,7 +174,30 @@ function newOrder(d) {
   if (view === 'siparisler') loadOrders(); else if (view === 'ozet') ozet();
   refreshCount(true);
 }
-function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.18, c.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + .15); o.start(c.currentTime + t); o.stop(c.currentTime + t + .16); }); } catch (e) {} }
+/* Sesli uyarı: tarayıcılar sesi ilk dokunuştan sonra açar, bu yüzden ilk dokunuşta ses kanalını açık tutuyoruz */
+let actx = null;
+const soundOn = () => ls.get('ms_sound') !== '0';
+function unlockAudio() {
+  try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume().then(soundUI).catch(() => {}); else soundUI(); } catch (e) {}
+}
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, unlockAudio, { passive: true }));
+const audioReady = () => !!actx && actx.state === 'running';
+function soundUI() { const b = $('#soundBar'); if (b) b.hidden = !soundOn() || audioReady() || !ME; }
+function beep(force) {
+  if (!soundOn() && !force) return;
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state !== 'running') actx.resume();
+    const t0 = actx.currentTime + 0.05;
+    [0, 1].forEach(rep => [[784, 0], [988, 0.16], [1319, 0.32]].forEach(([f, d]) => {
+      const t = t0 + rep * 0.9 + d, o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f; o2.type = 'triangle'; o2.frequency.value = f * 2;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o.connect(g); o2.connect(g); g.connect(actx.destination); o.start(t); o2.start(t); o.stop(t + 0.6); o2.stop(t + 0.6);
+    }));
+  } catch (e) {}
+  if (navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch (e) {}
+}
 async function refreshCount(silent) {
   try {
     const s = await api('/api/admin/stats?days=1');
@@ -268,7 +291,7 @@ async function doInstall() {
   m.querySelectorAll('p').forEach(p => p.style.margin = '0 0 10px'); document.body.appendChild(m);
   m.onclick = e => { if (e.target === m || e.target.closest('button')) m.remove(); };
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-install]')) doInstall(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-install]')) doInstall(); if (e.target.closest('#soundBar')) { unlockAudio(); beep(true); } });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 async function ayarlar() {
@@ -282,6 +305,7 @@ async function ayarlar() {
    <div class="panel"><h2>Bugün</h2>
     <div class="setrow"><div><b>Paket servisi bugün kapat</b><p>Açıkken müşteriler bugün için paket sipariş veremez, gel-al devam eder. Gece kendiliğinden açılır.</p></div><label class="switch"><input type="checkbox" id="sPk" ${st.paketKapali ? 'checked' : ''} aria-label="Paket servisi bugün kapat"><span></span></label></div>
     <div class="setrow"><div><b>Yeni sipariş bildirimi</b><p>${notif === 'granted' ? 'Açık. Yeni sipariş gelince bu cihaza bildirim gelir.' : notif === 'denied' ? 'Tarayıcı ayarlarından engellenmiş.' : notif === 'yok' ? 'Bu cihaz bildirimleri desteklemiyor.' : 'Yeni sipariş gelince bu cihaza bildirim gelsin.'}</p></div>${notif === 'default' ? `<button class="btn sm" type="button" id="sNo">${ico('bell')}Aç</button>` : ''}</div>
+    <div class="setrow"><div><b>Yeni siparişte sesli uyarı</b><p>${soundOn() ? 'Açık. Uygulama açıkken her yeni siparişte zil çalar.' : 'Kapalı.'}</p></div><div style="display:flex;gap:8px;align-items:center"><button class="btn sm line" type="button" id="sTest">Sesi dene</button><label class="switch"><input type="checkbox" id="sSnd" ${soundOn() ? 'checked' : ''} aria-label="Sesli uyarı"><span style="--on:var(--ok)"></span></label></div></div>
     <div class="setrow"><div><b>Uygulamayı yükle</b><p>${standalone() ? 'Uygulama bu cihaza yüklü.' : isIOS ? 'Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye dokunun.' : installEvt ? 'Bu cihaza uygulama olarak yükleyin.' : 'Tarayıcı menüsünden "Uygulamayı yükle" ya da "Ana ekrana ekle"yi seçin.'}</p></div>${!standalone() ? `<button class="btn sm gold" type="button" data-install>${ico('install')}İndir</button>` : ''}</div>
    </div>
    <div class="panel"><h2>Şifreyi değiştir</h2>
@@ -291,6 +315,8 @@ async function ayarlar() {
    </div>
   </div>`;
   $('#sPk').onchange = async e => { try { await api('/api/admin/settings', { method: 'PUT', json: { paketKapali: e.target.checked } }); toast(e.target.checked ? 'Bugün paket servis kapatıldı' : 'Paket servis açıldı'); } catch (x) { toast(x.message); e.target.checked = !e.target.checked; } };
+  $('#sTest').onclick = () => { unlockAudio(); beep(true); };
+  $('#sSnd').onchange = e => { ls.set('ms_sound', e.target.checked ? '1' : '0'); soundUI(); ayarlar(); };
   const no = $('#sNo'); if (no) no.onclick = async () => { await Notification.requestPermission(); ayarlar(); };
   
   $('#pwF').onsubmit = async e => { e.preventDefault(); $('#pwE').textContent = ''; try { await api('/api/admin/password', { method: 'PUT', json: { current: $('#pw0').value, password: $('#pw1').value } }); toast('Şifre değiştirildi. Diğer cihazlar açık kalır.'); $('#pw0').value = $('#pw1').value = ''; } catch (x) { $('#pwE').textContent = x.message; } };
@@ -301,6 +327,7 @@ async function start() {
   if (!TOKEN) return showLogin();
   try { ME = await api('/api/admin/me'); } catch (e) { return showLogin(); }
   $('#login').hidden = true; $('#app').hidden = false;
+  soundUI();
   $('#meName').textContent = ME.name; $('#meRole').textContent = 'Yönetim';
   go(location.hash.slice(1) || 'ozet');
   clearInterval(poll); refreshCount(true); poll = setInterval(refreshCount, 30000); live();

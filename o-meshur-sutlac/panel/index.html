@@ -142,6 +142,9 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 table.t th,table.t td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
 table.t th{font-size:12.5px;color:var(--muted);font-weight:700}
 
+.soundbar{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:150;background:var(--gold);color:var(--deep);border:0;border-radius:999px;padding:11px 18px;font-weight:800;font-size:14px;box-shadow:0 10px 30px rgba(8,18,48,.3);cursor:pointer;max-width:calc(100% - 24px)}
+@media (max-width:900px){.soundbar{top:calc(64px + env(safe-area-inset-top))}}
+.switch input:checked+span[style*="--on"]{background:var(--ok)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:200;background:var(--navy);color:#fff;border-radius:999px;padding:12px 20px;font-weight:700;transition:all .3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .spin{display:inline-block;width:18px;height:18px;border:2.5px solid rgba(14,28,68,.2);border-top-color:var(--navy);border-radius:50%;animation:sp .8s linear infinite}
@@ -211,6 +214,7 @@ table.t th{font-size:12.5px;color:var(--muted);font-weight:700}
   <main class="main" id="main"></main>
   <nav class="bnav" id="bnav" aria-label="Menü"></nav>
 </div>
+<button class="soundbar" id="soundBar" type="button" hidden>🔔 Sesli sipariş uyarısını açmak için dokunun</button>
 <div class="toast" id="toast" role="status"></div>
 <script src="/panel/app.js"></script>
 </body>
