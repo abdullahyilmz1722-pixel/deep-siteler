@@ -154,7 +154,8 @@ const BH_API = process.env.BIZIMHESAP_API || 'https://bizimhesap.com/api/b2b';
 const bhFirm = () => String(getSet('bh_firm', '') || process.env.BIZIMHESAP_FIRM_ID || '').trim();
 const bhAuto = () => !!bhFirm() && getSet('bh_auto', true) !== false;
 const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
-const isoTR = ts => new Date(ts + 3 * 3600e3).toISOString().replace(/\.\d{3}Z$/, '.000+03:00');
+/* BizimHesap saat dilimi ekini UTC'ye çevirip 3 saat geri gösteriyor: Türkiye saati eksiz gönderilir */
+const isoTR = ts => new Date(ts + 3 * 3600e3).toISOString().slice(0, 19);
 function bhPayload(o, firm) {
   const items = JSON.parse(o.items || '[]');
   if (!items.length) throw new Error('Siparişte ürün yok.');
