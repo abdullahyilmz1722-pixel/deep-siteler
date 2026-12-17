@@ -270,7 +270,7 @@ app.post('/api/orders', (req, res) => {
     const p = db.prepare('SELECT * FROM products WHERE id=? AND active=1').get(String(it.id));
     const q = Math.floor(+it.q);
     if (!p || p.off || !(q >= 1 && q <= 50)) return res.status(400).json({ error: 'Sepetinizdeki bir ürün artık satışta değil. Lütfen sepetinizi kontrol edin.' });
-    items.push({ id: p.id, code: p.code || '', name: p.name, q, price: p.price, kdv: p.kdv ?? 1 });
+    items.push({ id: p.id, code: p.code || '', name: p.name, q, price: p.price, old: p.old_price && p.price && p.old_price > p.price ? p.old_price : null, kdv: p.kdv ?? 1 });
   }
   if (!items.length) return res.status(400).json({ error: 'Sepetiniz boş.' });
   const total = items.every(i => i.price) ? items.reduce((s, i) => s + i.price * i.q, 0) : null;
@@ -284,7 +284,7 @@ app.post('/api/orders', (req, res) => {
     return no;
   })();
   broadcast('order', { no, type, name, total, created: Date.now() });
-  res.json({ no, total, items: items.map(({ kdv, code, ...i }) => i) });
+  res.json({ no, total, items: items.map(({ kdv, code, old, ...i }) => i) });
   if (bhAuto()) setImmediate(() => bhSend(no).catch(e => console.error('BizimHesap:', e.message)));
 });
 
@@ -398,6 +398,7 @@ function findOrders(qs) {
   return db.prepare(`SELECT * FROM orders ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY created DESC LIMIT 1000`).all(...a).map(rowOrder);
 }
 app.get('/api/admin/orders', (req, res) => res.json(findOrders(req.query)));
+app.get('/api/admin/orders/:no', (req, res) => { const o = db.prepare('SELECT * FROM orders WHERE no=?').get(req.params.no); o ? res.json(rowOrder(o)) : res.status(404).json({ error: 'Sipariş bulunamadı.' }); });
 app.patch('/api/admin/orders/:no', (req, res) => {
   const s = +req.body.status;
   if (![0, 1, 2, 3, 9].includes(s)) return res.status(400).json({ error: 'Geçersiz durum.' });
@@ -589,6 +590,19 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Bulunamadı.' }));
 /* ---------- Statik dosyalar ---------- */
 app.use('/uploads', express.static(UPLOADS, { maxAge: '30d', immutable: true }));
 app.use('/media', (req, res, next) => /\.(src|tmp)$/.test(req.path) ? res.status(404).end() : next(), express.static(MEDIA, { maxAge: '7d' }));
+/* Fiş yazıcı kısayolu (Windows): uygulamayı onay penceresi açmadan yazdıran ayrı bir pencerede açar */
+app.get('/panel/fis-yazici.bat', (req, res) => {
+  const url = `https://${req.get('host')}/panel/`;
+  const bat = ['@echo off', 'chcp 65001 >nul', `set "URL=${url}"`, 'set "PROF=%LOCALAPPDATA%\\MeshurFis"', 'set "B="',
+    'if exist "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" set "B=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+    'if not defined B if exist "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe" set "B=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+    'if not defined B if exist "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe" set "B=%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe"',
+    'if not defined B if exist "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" set "B=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
+    'if not defined B if exist "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" set "B=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
+    'if not defined B (echo Chrome veya Edge bulunamadi. Once Google Chrome kurun. & pause & exit /b)',
+    'start "" "%B%" --user-data-dir="%PROF%" --kiosk-printing --no-first-run --app=%URL%#siparisler', ''].join('\r\n');
+  res.set('Content-Type', 'application/octet-stream'); res.set('Content-Disposition', 'attachment; filename="Meshur-Fis-Yazici.bat"'); res.send(bat);
+});
 app.use('/panel', express.static(path.join(__dirname, 'panel'), { maxAge: 0 }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', setHeaders: (res, p) => { if (p.endsWith('.html')) res.set('Cache-Control', 'no-cache'); } }));
 app.use((err, req, res, next) => { console.error(err); res.status(err.status || 500).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Görsel en fazla 10 MB olabilir.' : 'Beklenmeyen bir hata oluştu.' }); });

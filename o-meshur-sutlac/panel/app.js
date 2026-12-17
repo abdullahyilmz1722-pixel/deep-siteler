@@ -149,11 +149,81 @@ async function loadOrders() {
      <div class="tot">${o.total ? tl(o.total) : ''}</div>
      <select data-st="${esc(o.no)}" aria-label="Sipariş durumu">${ST[o.type].map((s, i) => `<option value="${i}" ${o.status === i ? 'selected' : ''}>${s}</option>`).join('')}<option value="9" ${o.status === 9 ? 'selected' : ''}>İptal</option></select>
      <button class="btn line sm" type="button" data-x="${esc(o.no)}">${ico('dl')}Excel indir</button>
+     <button class="btn line sm" type="button" data-fis="${esc(o.no)}">${ico('print')}Fiş yazdır</button>
      ${bhLine(o)}
     </div>
    </article>`).join('') : `<div class="empty">Bu filtrede sipariş yok.</div>`;
   if (orders.length) ls.set('ms_seen', String(Math.max(seen, ...orders.map(o => o.created))));
 }
+/* ---------- Sipariş fişi (80 mm rulo) ---------- */
+const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+const tlf = n => Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+function fisHTML(o) {
+  const d = new Date(o.created), p2 = n => String(n).padStart(2, '0');
+  const tarih = `${p2(d.getDate())}-${p2(d.getMonth() + 1)}-${d.getFullYear()}`, saat = `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  const td = new Date(o.day + 'T12:00:00Z'), teslim = `${p2(td.getUTCDate())}.${p2(td.getUTCMonth() + 1)}.${td.getUTCFullYear()} ${DAYS[td.getUTCDay()]}, ${o.type === 'Paket' ? o.slot : 'saat ' + o.slot}`;
+  const pay = (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + String(o.pay || '').toLocaleLowerCase('tr');
+  const lines = o.items.map(i => `<tr><td>${i.q} x ${esc(i.name)}</td><td class="r">${i.price != null ? tlf(i.price * i.q) : ''}</td></tr>${i.old && i.price != null ? `<tr><td class="s">▼ İndirim (${Math.round((1 - i.price / i.old) * 100)}%)</td><td class="r s">-${tlf((i.old - i.price) * i.q)}</td></tr>` : ''}`).join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(o.no)}</title><style>
+@page{size:80mm auto;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}
+body{width:72mm;margin:0 auto;padding:2mm 1mm 8mm;font-family:Arial,Helvetica,sans-serif;font-size:12.5px;line-height:1.38;color:#000}
+.logo{display:block;width:30mm;margin:0 auto 2mm}.box{border:1.5px dashed #000;text-align:center;font-weight:800;font-size:15px;letter-spacing:.4px;padding:1mm 2mm;margin:0 0 2mm}
+.hr{border-top:1.5px dashed #000;margin:2mm 0}b{font-weight:800}.big{font-size:17px;font-weight:800}
+table{width:100%;border-collapse:collapse}td{vertical-align:top;padding:.5mm 0;font-weight:700}td.r{text-align:right;white-space:nowrap;padding-left:2mm}.s{font-weight:700;font-size:12px}
+.tot{text-align:right;font-size:16px;font-weight:800}.c{text-align:center}.ft{font-size:11.5px;text-align:center;margin-top:1mm}
+</style></head><body>
+<img class="logo" src="${location.origin}/panel/fis-logo.png" alt="">
+<div class="box">WEB SİTESİ SİPARİŞİ</div>
+<div class="big">${esc(o.no)}</div>
+<div>Teslimat türü: <b>${o.type === 'Paket' ? 'Paket servis, adrese teslim' : 'Gel-al, mağazadan teslim'}</b></div>
+<div>Teslim: <b>${esc(teslim)}</b></div>
+<div>Tarih: ${tarih}</div><div>Saat: ${saat}</div>
+<div class="hr"></div>
+<div>Müşteri: <b>${esc(o.name)}</b></div>
+<div>Telefon: <b>${esc(o.tel)}</b></div>
+${o.type === 'Paket' ? `<div>Adres: <b>${esc(o.mah)}, ${esc(o.adr)}</b></div>` : ''}
+<div class="hr"></div>
+<table><tr><td>Ürün</td><td class="r">Tutar</td></tr></table><div class="hr" style="margin:1mm 0"></div>
+<table>${lines}</table>
+<div class="hr"></div>
+${o.total != null ? `<div class="tot">Toplam: ${tlf(o.total)}</div>` : ''}
+<div class="tot" style="font-size:14px">Ödeme: ${esc(pay)}</div>
+${o.note ? `<div class="hr"></div><div>Müşteri notu: <b>${esc(o.note)}</b></div>` : ''}
+<div class="hr"></div>
+<div class="ft">O Meşhur Sütlaç · 0532 152 41 37<br>Afiyet olsun</div>
+</body></html>`;
+}
+let printQ = Promise.resolve();
+function printFis(o) {
+  printQ = printQ.then(() => new Promise(done => {
+    const f = document.createElement('iframe');
+    f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-10000px;top:0;width:80mm;height:400px;border:0';
+    f.onload = () => {
+      const w = f.contentWindow, img = w.document.querySelector('img');
+      const go = () => { try { w.focus(); w.print(); } catch (e) {} setTimeout(() => { f.remove(); done(); }, 2500); };
+      img && !img.complete ? (img.onload = img.onerror = go) : go();
+    };
+    f.srcdoc = fisHTML(o); document.body.appendChild(f);
+  }));
+  return printQ;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-fis]'); if (!b) return;
+  const o = orders.find(x => x.no === b.dataset.fis) || await api('/api/admin/orders/' + encodeURIComponent(b.dataset.fis)).catch(() => null);
+  if (o) printFis(o);
+});
+/* Otomatik fiş: yalnızca bu ayarın açık olduğu cihaz basar, aynı sipariş iki kez basılmaz */
+const apOn = () => ls.get('ms_autoprint') === '1';
+let apBusy = false;
+async function autoPrint() {
+  if (!apOn() || apBusy || !TOKEN) return; apBusy = true;
+  try {
+    const since = +(ls.get('ms_ap_since') || Date.now()), done = new Set(JSON.parse(ls.get('ms_ap_done') || '[]'));
+    const list = (await api('/api/admin/orders?status=acik')).filter(o => o.created >= since && !done.has(o.no)).sort((a, b) => a.created - b.created);
+    for (const o of list) { done.add(o.no); ls.set('ms_ap_done', JSON.stringify([...done].slice(-300))); await printFis(o); }
+  } catch (e) {} finally { apBusy = false; }
+}
+
 /* Muhasebe (BizimHesap) durumu */
 function bhLine(o) {
   const st = o.bh_status || '';
@@ -195,7 +265,7 @@ function newOrder(d) {
   toast(`Yeni sipariş: ${d.no}${d.name ? ' · ' + d.name : ''}`); beep();
   if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('Yeni sipariş geldi', { body: `${d.no} · ${d.name || ''}${d.total ? ' · ' + tl(d.total) : ''}`, icon: '/panel/icon-192.png', tag: d.no, renotify: true })).catch(() => {});
   if (view === 'siparisler') loadOrders(); else if (view === 'ozet') ozet();
-  refreshCount(true);
+  refreshCount(true); autoPrint();
 }
 /* Sesli uyarı: tarayıcılar sesi ilk dokunuştan sonra açar, bu yüzden ilk dokunuşta ses kanalını açık tutuyoruz */
 let actx = null;
@@ -230,7 +300,7 @@ async function refreshCount(silent) {
       if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('Yeni sipariş', { body: `${n} yeni sipariş geldi`, icon: '/panel/icon-192.png', tag: 'siparis' })).catch(() => {});
       if (view === 'siparisler') loadOrders();
     }
-    lastNew = s.orders.newCount; renderNav();
+    lastNew = s.orders.newCount; renderNav(); autoPrint();
   } catch (e) {}
 }
 
@@ -356,6 +426,8 @@ async function ayarlar() {
     <div class="setrow"><div><b>Paket servisi bugün kapat</b><p>Açıkken müşteriler bugün için paket sipariş veremez, gel-al devam eder. Gece kendiliğinden açılır.</p></div><label class="switch"><input type="checkbox" id="sPk" ${st.paketKapali ? 'checked' : ''} aria-label="Paket servisi bugün kapat"><span></span></label></div>
     <div class="setrow"><div><b>Yeni sipariş bildirimi</b><p>${notif === 'granted' ? 'Açık. Yeni sipariş gelince bu cihaza bildirim gelir.' : notif === 'denied' ? 'Tarayıcı ayarlarından engellenmiş.' : notif === 'yok' ? 'Bu cihaz bildirimleri desteklemiyor.' : 'Yeni sipariş gelince bu cihaza bildirim gelsin.'}</p></div>${notif === 'default' ? `<button class="btn sm" type="button" id="sNo">${ico('bell')}Aç</button>` : ''}</div>
     <div class="setrow"><div><b>Yeni siparişte sesli uyarı</b><p>${soundOn() ? 'Açık. Uygulama açıkken her yeni siparişte zil çalar.' : 'Kapalı.'}</p></div><div style="display:flex;gap:8px;align-items:center"><button class="btn sm line" type="button" id="sTest">Sesi dene</button><label class="switch"><input type="checkbox" id="sSnd" ${soundOn() ? 'checked' : ''} aria-label="Sesli uyarı"><span style="--on:var(--ok)"></span></label></div></div>
+    <div class="setrow"><div><b>Yeni siparişte fiş yazdır</b><p>${apOn() ? 'Açık. Bu cihaza gelen her yeni sipariş fiş yazıcıdan çıkar. Yalnızca dükkândaki bilgisayarda açın.' : 'Kapalı. Dükkândaki fiş yazıcılı bilgisayarda açın.'}</p></div><div style="display:flex;gap:8px;align-items:center"><button class="btn sm line" type="button" id="fTest">${ico('print')}Deneme fişi</button><label class="switch"><input type="checkbox" id="fAp" ${apOn() ? 'checked' : ''} aria-label="Yeni siparişte fiş yazdır"><span style="--on:var(--ok)"></span></label></div></div>
+    <div class="setrow"><div><b>Fiş yazıcı kısayolu (Windows)</b><p>Fişin onay penceresi açılmadan basılması için uygulamayı bu kısayolla açın. Fiş yazıcısı Windows'ta varsayılan yazıcı olmalı.</p></div><a class="btn sm line" href="/panel/fis-yazici.bat" download>${ico('dl')}İndir</a></div>
     <div class="setrow"><div><b>Uygulamayı yükle</b><p>${standalone() ? 'Uygulama bu cihaza yüklü.' : isIOS ? 'Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye dokunun.' : installEvt ? 'Bu cihaza uygulama olarak yükleyin.' : 'Tarayıcı menüsünden "Uygulamayı yükle" ya da "Ana ekrana ekle"yi seçin.'}</p></div>${!standalone() ? `<button class="btn sm gold" type="button" data-install>${ico('install')}İndir</button>` : ''}</div>
    </div>
    <div class="panel"><h2>Muhasebe: BizimHesap</h2>
@@ -373,6 +445,8 @@ async function ayarlar() {
   </div>`;
   $('#sPk').onchange = async e => { try { await api('/api/admin/settings', { method: 'PUT', json: { paketKapali: e.target.checked } }); toast(e.target.checked ? 'Bugün paket servis kapatıldı' : 'Paket servis açıldı'); } catch (x) { toast(x.message); e.target.checked = !e.target.checked; } };
   $('#sTest').onclick = () => { unlockAudio(); beep(true); };
+  $('#fAp').onchange = e => { ls.set('ms_autoprint', e.target.checked ? '1' : '0'); if (e.target.checked) ls.set('ms_ap_since', String(Date.now())); toast(e.target.checked ? 'Yeni siparişler bu cihazdan yazdırılacak' : 'Otomatik fiş kapatıldı'); ayarlar(); };
+  $('#fTest').onclick = () => printFis({ no: 'MS-DENEME', created: Date.now(), type: 'Paket', day: todayISO(), slot: '17:00–18:00', pay: 'Nakit', name: 'Deneme Müşteri', tel: '05XX XXX XX XX', mah: 'Abdi İpekçi Mah.', adr: 'Osman Hamdi Bey Cad. No: 18/A', note: 'Deneme fişidir', total: 470, items: [{ q: 1, name: 'Güveç Sütlaç', price: 220, old: 250 }, { q: 1, name: 'Menekşe Taze Kaşar 400 g', price: 250 }] });
   $('#sSnd').onchange = e => { ls.set('ms_sound', e.target.checked ? '1' : '0'); soundUI(); ayarlar(); };
   const no = $('#sNo'); if (no) no.onclick = async () => { await Notification.requestPermission(); ayarlar(); };
   
