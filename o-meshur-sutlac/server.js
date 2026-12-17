@@ -51,7 +51,12 @@ CREATE INDEX IF NOT EXISTS visits_day ON visits(day);
 CREATE INDEX IF NOT EXISTS orders_created ON orders(created);
 CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
 `);
-if (!db.prepare("SELECT 1 FROM pragma_table_info('products') WHERE name='old_price'").get()) db.exec('ALTER TABLE products ADD COLUMN old_price REAL');
+const addCol = (t, c, def) => { if (!db.prepare(`SELECT 1 FROM pragma_table_info('${t}') WHERE name=?`).get(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`); };
+addCol('products', 'old_price', 'REAL');
+addCol('products', 'kdv', 'REAL DEFAULT 1');
+addCol('products', 'bh_id', "TEXT DEFAULT ''"); addCol('products', 'bh_name', "TEXT DEFAULT ''"); addCol('products', 'bh_barcode', "TEXT DEFAULT ''");
+addCol('orders', 'bh_status', "TEXT DEFAULT ''"); addCol('orders', 'bh_guid', "TEXT DEFAULT ''"); addCol('orders', 'bh_url', "TEXT DEFAULT ''");
+addCol('orders', 'bh_err', "TEXT DEFAULT ''"); addCol('orders', 'bh_tries', 'INTEGER DEFAULT 0'); addCol('orders', 'bh_at', 'INTEGER');
 const getSet = (k, d) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r ? JSON.parse(r.v) : d; };
 const putSet = (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
 let SECRET = getSet('jwt_secret', null);
@@ -140,6 +145,90 @@ const streams = new Set();
 function broadcast(type, data) { const msg = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`; for (const r of streams) { try { r.write(msg); } catch (e) { streams.delete(r); } } }
 setInterval(() => { for (const r of streams) { try { r.write(': ping\n\n'); } catch (e) { streams.delete(r); } } }, 25000).unref();
 
+/* ---------- Muhasebe: BizimHesap entegrasyonu ----------
+   Her web siparişi BizimHesap'a satış faturası (taslak) olarak gider. Fiyatlar KDV dahil tutulur,
+   KDV ürün bazında belirlenir. Sipariş kaydı BizimHesap'a bağlı değildir: BizimHesap'a ulaşılamazsa
+   sipariş yine alınır, gönderim arka planda tekrar denenir. */
+const BH_API = process.env.BIZIMHESAP_API || 'https://bizimhesap.com/api/b2b';
+const bhFirm = () => String(getSet('bh_firm', '') || process.env.BIZIMHESAP_FIRM_ID || '').trim();
+const bhAuto = () => !!bhFirm() && getSet('bh_auto', true) !== false;
+const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
+const isoTR = ts => new Date(ts + 3 * 3600e3).toISOString().replace(/\.\d{3}Z$/, '.000+03:00');
+function bhPayload(o, firm) {
+  const items = JSON.parse(o.items || '[]');
+  if (!items.length) throw new Error('Siparişte ürün yok.');
+  if (items.some(i => i.price == null)) throw new Error('Siparişte fiyatı girilmemiş ürün var. Ürüne fiyat verip tekrar gönderin.');
+  const details = items.map(i => {
+    const p = db.prepare('SELECT * FROM products WHERE id=?').get(i.id) || {};
+    const rate = +(i.kdv ?? p.kdv ?? 1);
+    const total = r2(i.price * i.q), net = r2(total / (1 + rate / 100)), tax = r2(total - net);
+    return { productId: p.bh_id || 'web-' + i.id, productName: p.bh_name || i.name, note: '', barcode: p.bh_barcode || '', taxRate: rate, quantity: i.q, unitPrice: Math.round(net / i.q * 10000) / 10000, grossPrice: net, discount: 0, net, tax, total };
+  });
+  const sum = k => r2(details.reduce((s, d) => s + d[k], 0));
+  const sm = /^(\d{2}):(\d{2})/.exec(o.slot || '');
+  const deliv = /^\d{4}-\d{2}-\d{2}$/.test(o.day || '') ? Date.parse(`${o.day}T${sm ? sm[1] + ':' + sm[2] : '12:00'}:00+03:00`) : o.created;
+  const pay = (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + String(o.pay || '').toLocaleLowerCase('tr');
+  const teslim = `${o.type === 'Paket' ? 'Paket servis' : 'Gel-al'} ${trDay(o.day)} ${o.slot}`;
+  return {
+    firmId: firm, invoiceNo: o.no, invoiceType: 3,
+    note: clean(`Web sitesi siparişi ${o.no}. ${teslim}. Ödeme: ${pay}.${o.note ? ' Müşteri notu: ' + o.note : ''}`, 500),
+    dates: { invoiceDate: isoTR(o.created), dueDate: isoTR(deliv), deliveryDate: isoTR(deliv) },
+    customer: { customerId: 'web-' + String(o.tel).replace(/\D/g, ''), title: o.name, taxOffice: '', taxNo: '', email: '', phone: o.tel, address: o.type === 'Paket' ? clean(`${o.mah}, ${o.adr}`, 400) : 'Mağazadan teslim alacak (gel-al)' },
+    details,
+    amounts: { currency: 'TL', gross: sum('grossPrice'), discount: 0, net: sum('net'), tax: sum('tax'), total: sum('total') }
+  };
+}
+const bhBusy = new Set();
+function bhMark(no, st, f = {}) {
+  db.prepare('UPDATE orders SET bh_status=?, bh_guid=COALESCE(?,bh_guid), bh_url=COALESCE(?,bh_url), bh_err=?, bh_tries=bh_tries+?, bh_at=? WHERE no=?')
+    .run(st, f.guid ?? null, f.url ?? null, f.err || '', f.inc ? 1 : 0, Date.now(), no);
+  broadcast('bh', { no, status: st });
+}
+const bhErrText = j => j && (j.error || j.errorText || j.Message || j.message) || '';
+async function bhSend(no) {
+  const firm = bhFirm(); if (!firm || bhBusy.has(no)) return;
+  const o = db.prepare('SELECT * FROM orders WHERE no=?').get(no);
+  if (!o || o.bh_status === 'gonderildi') return;
+  bhBusy.add(no);
+  try {
+    let body; try { body = bhPayload(o, firm); } catch (e) { return bhMark(no, 'hata', { err: e.message }); }
+    let r;
+    try { r = await fetch(BH_API + '/addinvoice', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', token: firm }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) }); }
+    catch (e) {
+      if (e.name === 'TimeoutError' || e.name === 'AbortError') return bhMark(no, 'belirsiz', { err: 'BizimHesap zamanında yanıt vermedi. Fatura oluşmuş olabilir; BizimHesap\'ta kontrol edin, yoksa tekrar gönderin.', inc: 1 });
+      const tries = o.bh_tries + 1;
+      return bhMark(no, tries >= 6 ? 'hata' : 'bekliyor', { err: 'BizimHesap\'a ulaşılamadı.' + (tries >= 6 ? ' Tekrar gönder düğmesiyle deneyin.' : ' Birkaç dakika içinde otomatik tekrar denenecek.'), inc: 1 });
+    }
+    const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
+    if (r.ok && j && !bhErrText(j) && j.guid) return bhMark(no, 'gonderildi', { guid: String(j.guid), url: String(j.url || ''), inc: 1 });
+    if (r.status >= 500 && o.bh_tries + 1 < 6) return bhMark(no, 'bekliyor', { err: `BizimHesap geçici hata verdi (${r.status}). Otomatik tekrar denenecek.`, inc: 1 });
+    bhMark(no, 'hata', { err: 'BizimHesap: ' + (bhErrText(j) || (r.status === 200 ? 'beklenmeyen yanıt' : 'HTTP ' + r.status)), inc: 1 });
+    console.error('BizimHesap yanıtı', no, r.status, txt.slice(0, 300));
+  } finally { bhBusy.delete(no); }
+}
+/* Bekleyen gönderimler: açılışta ve 3 dakikada bir, son 3 günün siparişleri */
+async function bhQueue() {
+  if (!bhFirm()) return;
+  const list = db.prepare("SELECT no FROM orders WHERE bh_status='bekliyor' AND created>? ORDER BY created").all(Date.now() - 3 * 864e5);
+  for (const { no } of list) await bhSend(no).catch(e => console.error('BizimHesap:', e.message));
+}
+setTimeout(bhQueue, 8000).unref(); setInterval(bhQueue, 180e3).unref();
+async function bhGet(pathname) {
+  const firm = bhFirm(); if (!firm) throw new Error('BizimHesap API anahtarı girilmemiş.');
+  let r; try { r = await fetch(BH_API + pathname, { headers: { token: firm, Accept: 'application/json' }, signal: AbortSignal.timeout(20000) }); }
+  catch (e) { throw new Error('BizimHesap\'a ulaşılamadı. Biraz sonra tekrar deneyin.'); }
+  const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (!r.ok || !j || bhErrText(j) || j.resultCode === 0) throw new Error('BizimHesap: ' + (bhErrText(j) || 'HTTP ' + r.status));
+  return j;
+}
+const bhNorm = s => String(s || '').toLocaleLowerCase('tr').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u')
+  .replace(/(\d+)\s*(gr|gram|g)\b/g, '$1g').replace(/(\d+(?:[.,]\d+)?)\s*(kg|kilo)\b/g, (m, n) => Math.round(parseFloat(n.replace(',', '.')) * 1000) + 'g')
+  .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+async function bhProducts() {
+  const j = await bhGet('/products');
+  return ((j.data && j.data.products) || j.products || []).map(p => ({ id: String(p.id || ''), title: String(p.title || ''), code: String(p.code || ''), barcode: String(p.barcode || ''), price: p.price ?? null, tax: p.tax ?? null, unit: p.unit || '', active: p.isActive !== 0, variant: p.variant || '' })).filter(p => p.id);
+}
+
 /* ---------- Uygulama ---------- */
 const app = express();
 app.set('trust proxy', true);
@@ -176,7 +265,7 @@ app.post('/api/orders', (req, res) => {
     const p = db.prepare('SELECT * FROM products WHERE id=? AND active=1').get(String(it.id));
     const q = Math.floor(+it.q);
     if (!p || p.off || !(q >= 1 && q <= 50)) return res.status(400).json({ error: 'Sepetinizdeki bir ürün artık satışta değil. Lütfen sepetinizi kontrol edin.' });
-    items.push({ id: p.id, name: p.name, q, price: p.price });
+    items.push({ id: p.id, name: p.name, q, price: p.price, kdv: p.kdv ?? 1 });
   }
   if (!items.length) return res.status(400).json({ error: 'Sepetiniz boş.' });
   const total = items.every(i => i.price) ? items.reduce((s, i) => s + i.price * i.q, 0) : null;
@@ -185,12 +274,13 @@ app.post('/api/orders', (req, res) => {
   const no = db.transaction(() => {
     const c = db.prepare('SELECT COUNT(*) c FROM orders WHERE no LIKE ?').get(`MS-${ymd}-%`).c;
     const no = `MS-${ymd}-${String(c + 1).padStart(3, '0')}`;
-    db.prepare('INSERT INTO orders(no,created,type,day,slot,pay,name,tel,mah,adr,note,items,total,status,city) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)')
-      .run(no, Date.now(), type, String(b.day), String(b.slot), pay, name, '0' + tel, mah, adr, clean(b.note, 200), JSON.stringify(items), total, g.region || g.city);
+    db.prepare('INSERT INTO orders(no,created,type,day,slot,pay,name,tel,mah,adr,note,items,total,status,city,bh_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)')
+      .run(no, Date.now(), type, String(b.day), String(b.slot), pay, name, '0' + tel, mah, adr, clean(b.note, 200), JSON.stringify(items), total, g.region || g.city, bhAuto() ? 'bekliyor' : '');
     return no;
   })();
   broadcast('order', { no, type, name, total, created: Date.now() });
-  res.json({ no, total, items });
+  res.json({ no, total, items: items.map(({ kdv, ...i }) => i) });
+  if (bhAuto()) setImmediate(() => bhSend(no).catch(e => console.error('BizimHesap:', e.message)));
 });
 
 app.get('/api/track', (req, res) => {
@@ -313,6 +403,28 @@ app.patch('/api/admin/orders/:no', (req, res) => {
   res.json(o);
 });
 
+app.post('/api/admin/orders/:no/bizimhesap', async (req, res) => {
+  if (!bhFirm()) return res.status(400).json({ error: 'Önce Ayarlar bölümünden BizimHesap API anahtarını girin.' });
+  const o = db.prepare('SELECT * FROM orders WHERE no=?').get(req.params.no);
+  if (!o) return res.status(404).json({ error: 'Sipariş bulunamadı.' });
+  if (o.bh_status === 'gonderildi') return res.status(409).json({ error: 'Bu sipariş BizimHesap\'a zaten gönderildi.' });
+  if (bhBusy.has(o.no)) return res.status(409).json({ error: 'Gönderim sürüyor, birkaç saniye bekleyin.' });
+  db.prepare("UPDATE orders SET bh_status='bekliyor', bh_tries=0 WHERE no=?").run(o.no);
+  await bhSend(o.no).catch(() => {});
+  res.json(rowOrder(db.prepare('SELECT * FROM orders WHERE no=?').get(o.no)));
+});
+app.post('/api/admin/orders/:no/bizimhesap-iptal', async (req, res) => {
+  const o = db.prepare('SELECT * FROM orders WHERE no=?').get(req.params.no);
+  if (!o) return res.status(404).json({ error: 'Sipariş bulunamadı.' });
+  if (o.bh_status !== 'gonderildi' || !o.bh_guid) return res.status(400).json({ error: 'Bu sipariş BizimHesap\'ta kayıtlı değil.' });
+  let r; try { r = await fetch(BH_API + '/cancelinvoice', { method: 'POST', headers: { 'Content-Type': 'application/json', token: bhFirm() }, body: JSON.stringify({ firmId: bhFirm(), guid: o.bh_guid }), signal: AbortSignal.timeout(20000) }); }
+  catch (e) { return res.status(502).json({ error: 'BizimHesap\'a ulaşılamadı. Biraz sonra tekrar deneyin.' }); }
+  const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (!r.ok || bhErrText(j)) return res.status(502).json({ error: 'BizimHesap: ' + (bhErrText(j) || 'HTTP ' + r.status) });
+  bhMark(o.no, 'iptal');
+  res.json(rowOrder(db.prepare('SELECT * FROM orders WHERE no=?').get(o.no)));
+});
+
 /* Excel: muhasebe programına aktarılabilir satır satır sipariş dökümü */
 async function orderWorkbook(orders, title) {
   const wb = new ExcelJS.Workbook(); wb.creator = 'O Meşhur Sütlaç'; wb.created = new Date();
@@ -324,10 +436,10 @@ async function orderWorkbook(orders, title) {
     { header: 'Teslim Günü', key: 'day', width: 13 }, { header: 'Teslim Saati', key: 'slot', width: 13 }, { header: 'Müşteri', key: 'name', width: 22 },
     { header: 'Telefon', key: 'tel', width: 14 }, { header: 'Mahalle', key: 'mah', width: 16 }, { header: 'Adres', key: 'adr', width: 36 },
     { header: 'Ürün Kodu', key: 'pid', width: 16 }, { header: 'Ürün', key: 'pname', width: 30 }, { header: 'Adet', key: 'q', width: 7 },
-    { header: 'Birim Fiyat (KDV Dahil)', key: 'price', width: 14, style: { numFmt: '#,##0.00 "₺"' } }, { header: 'Tutar (KDV Dahil)', key: 'line', width: 14, style: { numFmt: '#,##0.00 "₺"' } },
+    { header: 'KDV %', key: 'kdv', width: 7 }, { header: 'Birim Fiyat (KDV Dahil)', key: 'price', width: 14, style: { numFmt: '#,##0.00 "₺"' } }, { header: 'Tutar (KDV Dahil)', key: 'line', width: 14, style: { numFmt: '#,##0.00 "₺"' } },
     { header: 'Ödeme', key: 'pay', width: 18 }, { header: 'Durum', key: 'st', width: 14 }, { header: 'Not', key: 'note', width: 24 }
   ];
-  for (const o of orders) for (const i of o.items) s1.addRow({ no: o.no, dt: trDateTime(o.created), type: o.type === 'Paket' ? 'Paket servis' : 'Gel-al', day: trDay(o.day), slot: o.slot, name: o.name, tel: o.tel, mah: o.mah, adr: o.adr, pid: i.id, pname: i.name, q: i.q, price: i.price ?? null, line: i.price ? i.price * i.q : null, pay: (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + o.pay.toLocaleLowerCase('tr'), st: statusName(o), note: o.note });
+  for (const o of orders) for (const i of o.items) s1.addRow({ no: o.no, dt: trDateTime(o.created), type: o.type === 'Paket' ? 'Paket servis' : 'Gel-al', day: trDay(o.day), slot: o.slot, name: o.name, tel: o.tel, mah: o.mah, adr: o.adr, pid: i.id, pname: i.name, q: i.q, kdv: i.kdv ?? 1, price: i.price ?? null, line: i.price ? i.price * i.q : null, pay: (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + o.pay.toLocaleLowerCase('tr'), st: statusName(o), note: o.note });
   head(s1);
   const s2 = wb.addWorksheet('Sipariş Özeti');
   s2.columns = [{ header: 'Sipariş No', key: 'no', width: 16 }, { header: 'Sipariş Tarihi', key: 'dt', width: 18 }, { header: 'Müşteri', key: 'name', width: 22 }, { header: 'Telefon', key: 'tel', width: 14 }, { header: 'Teslim', key: 't', width: 30 }, { header: 'Ürünler', key: 'items', width: 48 }, { header: 'Toplam (KDV Dahil)', key: 'total', width: 16, style: { numFmt: '#,##0.00 "₺"' } }, { header: 'Ödeme', key: 'pay', width: 18 }, { header: 'Durum', key: 'st', width: 14 }];
@@ -366,16 +478,19 @@ function productFields(b) {
   const cat = clean(b.cat, 40); const name = clean(b.name, 90);
   if (name.length < 2) throw new Error('Ürün adı gerekli.');
   if (cat.length < 2) throw new Error('Kategori gerekli.');
-  return { cat, name, unit: clean(b.unit, 60), descr: clean(b.desc, 300), price, old_price: old, star: b.star === '1' || b.star === true ? 1 : 0, off: b.off === '1' || b.off === true ? 1 : 0, sort: Math.floor(+b.sort || 0) };
+  let kdv; if (b.kdv !== undefined && b.kdv !== '') { kdv = Math.round(+String(b.kdv).replace(',', '.') * 100) / 100; if (!(kdv >= 0 && kdv <= 100)) throw new Error('KDV oranını 0 ile 100 arasında yazın.'); }
+  const bh = b.bhId === undefined ? undefined : { id: clean(b.bhId, 64), name: clean(b.bhName, 200), barcode: clean(b.bhBarcode, 64) };
+  return { cat, name, unit: clean(b.unit, 60), descr: clean(b.desc, 300), price, old_price: old, star: b.star === '1' || b.star === true ? 1 : 0, off: b.off === '1' || b.off === true ? 1 : 0, sort: Math.floor(+b.sort || 0), kdv, bh };
 }
-app.get('/api/admin/products', (req, res) => res.json(db.prepare('SELECT * FROM products WHERE active=1 ORDER BY star DESC, sort, name').all().map(p => ({ ...pubProduct(p), sort: p.sort, updated: p.updated }))));
+const adminProduct = p => ({ ...pubProduct(p), sort: p.sort, updated: p.updated, kdv: p.kdv ?? 1, bhId: p.bh_id || '', bhName: p.bh_name || '', bhBarcode: p.bh_barcode || '' });
+app.get('/api/admin/products', (req, res) => res.json(db.prepare('SELECT * FROM products WHERE active=1 ORDER BY star DESC, sort, name').all().map(adminProduct)));
 app.post('/api/admin/products', upload.single('image'), async (req, res) => {
   try {
     const f = productFields(req.body || {});
     let id = slug(f.name); if (db.prepare('SELECT 1 FROM products WHERE id=?').get(id)) id += '-' + Date.now().toString(36).slice(-4);
     const img = await saveImage(req.file, id);
-    db.prepare('INSERT INTO products(id,cat,name,unit,descr,price,old_price,img,star,off,sort,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(id, f.cat, f.name, f.unit, f.descr, f.price, f.old_price, img || '', f.star, f.off, f.sort || 999, Date.now());
-    res.json(pubProduct(db.prepare('SELECT * FROM products WHERE id=?').get(id)));
+    db.prepare('INSERT INTO products(id,cat,name,unit,descr,price,old_price,img,star,off,sort,updated,kdv,bh_id,bh_name,bh_barcode) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, f.cat, f.name, f.unit, f.descr, f.price, f.old_price, img || '', f.star, f.off, f.sort || 999, Date.now(), f.kdv ?? getSet('kdv_default', 1), f.bh ? f.bh.id : '', f.bh ? f.bh.name : '', f.bh ? f.bh.barcode : '');
+    res.json(adminProduct(db.prepare('SELECT * FROM products WHERE id=?').get(id)));
   } catch (e) { res.status(400).json({ error: e.message || 'Ürün kaydedilemedi.' }); }
 });
 app.put('/api/admin/products/:id', upload.single('image'), async (req, res) => {
@@ -384,8 +499,8 @@ app.put('/api/admin/products/:id', upload.single('image'), async (req, res) => {
     if (!p) return res.status(404).json({ error: 'Ürün bulunamadı.' });
     const f = productFields(req.body || {});
     const img = (await saveImage(req.file, p.id)) || p.img;
-    db.prepare('UPDATE products SET cat=?,name=?,unit=?,descr=?,price=?,old_price=?,img=?,star=?,off=?,sort=?,updated=? WHERE id=?').run(f.cat, f.name, f.unit, f.descr, f.price, f.old_price, img, f.star, f.off, f.sort, Date.now(), p.id);
-    res.json(pubProduct(db.prepare('SELECT * FROM products WHERE id=?').get(p.id)));
+    db.prepare('UPDATE products SET cat=?,name=?,unit=?,descr=?,price=?,old_price=?,img=?,star=?,off=?,sort=?,updated=?,kdv=?,bh_id=?,bh_name=?,bh_barcode=? WHERE id=?').run(f.cat, f.name, f.unit, f.descr, f.price, f.old_price, img, f.star, f.off, f.sort, Date.now(), f.kdv ?? p.kdv ?? 1, f.bh ? f.bh.id : p.bh_id, f.bh ? f.bh.name : p.bh_name, f.bh ? f.bh.barcode : p.bh_barcode, p.id);
+    res.json(adminProduct(db.prepare('SELECT * FROM products WHERE id=?').get(p.id)));
   } catch (e) { res.status(400).json({ error: e.message || 'Ürün kaydedilemedi.' }); }
 });
 app.delete('/api/admin/products/:id', (req, res) => {
@@ -404,6 +519,58 @@ app.get('/api/admin/subs/export.xlsx', async (req, res) => {
 });
 app.get('/api/admin/settings', (req, res) => res.json({ paketKapali: getSet('paketKapali', { day: '' }).day === trNow().date }));
 app.put('/api/admin/settings', (req, res) => { putSet('paketKapali', { day: req.body.paketKapali ? trNow().date : '' }); res.json({ paketKapali: !!req.body.paketKapali }); });
+/* BizimHesap ayarları */
+const bhState = () => {
+  const f = bhFirm(); const c = st => db.prepare('SELECT COUNT(*) c FROM orders WHERE bh_status=?').get(st).c;
+  return { configured: !!f, masked: f ? f.slice(0, 4) + '••••••••' + f.slice(-4) : '', auto: getSet('bh_auto', true) !== false, kdvDefault: getSet('kdv_default', 1), sent: c('gonderildi'), pending: c('bekliyor'), failed: c('hata') + c('belirsiz') };
+};
+app.get('/api/admin/bizimhesap', (req, res) => res.json(bhState()));
+app.put('/api/admin/bizimhesap', (req, res) => {
+  const b = req.body || {};
+  if (b.firm !== undefined) {
+    const f = clean(b.firm, 80).replace(/\s/g, '');
+    if (f && !/^[A-Za-z0-9-]{16,64}$/.test(f)) return res.status(400).json({ error: 'API anahtarı hatalı görünüyor. BizimHesap\'tan kopyaladığınız anahtarı aynen yapıştırın.' });
+    putSet('bh_firm', f);
+  }
+  if (b.auto !== undefined) putSet('bh_auto', !!b.auto);
+  res.json(bhState());
+});
+app.get('/api/admin/bizimhesap/test', async (req, res) => {
+  try { const list = await bhProducts(); res.json({ ok: true, products: list.length }); }
+  catch (e) { res.status(502).json({ error: e.message }); }
+});
+app.get('/api/admin/bizimhesap/products', async (req, res) => {
+  try { res.json((await bhProducts()).sort((a, b) => a.title.localeCompare(b.title, 'tr'))); }
+  catch (e) { res.status(502).json({ error: e.message }); }
+});
+/* İsimden otomatik eşleştirme: gramaj ve kelimeler tutarsa bağlar, emin olmadıklarını boş bırakır */
+app.post('/api/admin/bizimhesap/eslestir', async (req, res) => {
+  let list; try { list = (await bhProducts()).filter(p => p.active); } catch (e) { return res.status(502).json({ error: e.message }); }
+  const mine = db.prepare("SELECT * FROM products WHERE active=1 AND (bh_id IS NULL OR bh_id='')").all();
+  const out = [];
+  for (const p of mine) {
+    const a = bhNorm(p.name), nums = a.filter(t => /\d/.test(t));
+    let best = null, bestS = 0, second = 0;
+    for (const q of list) {
+      const b = bhNorm(q.title + ' ' + (q.variant || ''));
+      if (nums.some(n => !b.includes(n)) || b.filter(t => /\d/.test(t)).some(n => !a.includes(n))) continue;
+      const shared = a.filter(t => b.includes(t)).length, s = shared / Math.max(a.length, b.length);
+      if (s > bestS) { second = bestS; bestS = s; best = q; } else if (s > second) second = s;
+    }
+    if (best && bestS >= 0.6 && bestS - second >= 0.15) {
+      db.prepare('UPDATE products SET bh_id=?, bh_name=?, bh_barcode=?, updated=? WHERE id=?').run(best.id, best.title, best.barcode, Date.now(), p.id);
+      out.push({ name: p.name, bh: best.title });
+    }
+  }
+  res.json({ matched: out, unmatched: mine.length - out.length });
+});
+app.put('/api/admin/kdv', (req, res) => {
+  const k = Math.round(+String((req.body || {}).kdv).replace(',', '.') * 100) / 100;
+  if (!(k >= 0 && k <= 100)) return res.status(400).json({ error: 'KDV oranını 0 ile 100 arasında yazın.' });
+  const r = db.prepare('UPDATE products SET kdv=?, updated=? WHERE active=1').run(k, Date.now());
+  putSet('kdv_default', k);
+  res.json({ changed: r.changes, kdv: k });
+});
 app.put('/api/admin/password', (req, res) => {
   const { current, password } = req.body || {};
   const u = db.prepare('SELECT * FROM users WHERE id=?').get(req.user.id);
