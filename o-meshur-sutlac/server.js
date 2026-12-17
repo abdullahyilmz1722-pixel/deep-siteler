@@ -170,7 +170,7 @@ function bhPayload(o, firm) {
   const pay = (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + String(o.pay || '').toLocaleLowerCase('tr');
   const teslim = `${o.type === 'Paket' ? 'Paket servis' : 'Gel-al'} ${trDay(o.day)} ${o.slot}`;
   return {
-    firmId: firm, invoiceNo: o.no, invoiceType: 3,
+    firmId: firm, invoiceType: 3, /* belge no boş: faturayı müşteri BizimHesap'ta kendi numarasıyla keser, sipariş no açıklamada */
     note: clean(`Web sitesi siparişi ${o.no}. ${teslim}. Ödeme: ${pay}.${o.note ? ' Müşteri notu: ' + o.note : ''}`, 500),
     dates: { invoiceDate: isoTR(o.created), dueDate: isoTR(deliv), deliveryDate: isoTR(deliv) },
     customer: { customerId: 'web-' + String(o.tel).replace(/\D/g, ''), title: o.name, taxOffice: '', taxNo: '', email: '', phone: o.tel, address: o.type === 'Paket' ? clean(`${o.mah}, ${o.adr}`, 400) : 'Mağazadan teslim alacak (gel-al)' },
