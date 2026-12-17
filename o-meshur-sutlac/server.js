@@ -143,7 +143,7 @@ function limited(key, max, ms) {
 setInterval(() => { const now = Date.now(); for (const [k, a] of hits) if (!a.some(t => now - t < 3600e3)) hits.delete(k); }, 600e3).unref();
 
 /* ---------- Canlı bildirim (sayfa yenilemeden) ---------- */
-const streams = new Set();
+const streams = new Set(), printers = new Set();
 function broadcast(type, data) { const msg = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`; for (const r of streams) { try { r.write(msg); } catch (e) { streams.delete(r); } } }
 setInterval(() => { for (const r of streams) { try { r.write(': ping\n\n'); } catch (e) { streams.delete(r); } } }, 25000).unref();
 
@@ -357,7 +357,8 @@ app.get('/api/admin/events', (req, res) => {
   try { const t = jwt.verify(String(req.query.token || ''), SECRET); if (!db.prepare('SELECT 1 FROM users WHERE id=?').get(t.id)) throw 0; } catch (e) { return res.status(401).end(); }
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders(); res.write('retry: 5000\n: hazir\n\n'); streams.add(res);
-  req.on('close', () => streams.delete(res));
+  if (req.query.printer === '1') printers.add(res);
+  req.on('close', () => { streams.delete(res); printers.delete(res); });
 });
 app.use('/api/admin', auth);
 app.get('/api/admin/me', (req, res) => res.json(req.user));
@@ -398,6 +399,14 @@ function findOrders(qs) {
   return db.prepare(`SELECT * FROM orders ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY created DESC LIMIT 1000`).all(...a).map(rowOrder);
 }
 app.get('/api/admin/orders', (req, res) => res.json(findOrders(req.query)));
+/* Uzaktan fiş: telefondan basılan fiş, dükkândaki fiş bilgisayarına gider */
+app.post('/api/admin/orders/:no/yazdir', (req, res) => {
+  if (!db.prepare('SELECT 1 FROM orders WHERE no=?').get(req.params.no)) return res.status(404).json({ error: 'Sipariş bulunamadı.' });
+  if (!printers.size) return res.status(409).json({ error: 'Dükkândaki fiş bilgisayarı şu an açık değil. Uygulamayı orada açıp Ayarlar\'dan "Yeni siparişte fiş yazdır"ı açın.' });
+  const msg = `event: print\ndata: ${JSON.stringify({ no: req.params.no })}\n\n`;
+  for (const r of printers) { try { r.write(msg); } catch (e) { printers.delete(r); } }
+  res.json({ ok: true, printers: printers.size });
+});
 app.get('/api/admin/orders/:no', (req, res) => { const o = db.prepare('SELECT * FROM orders WHERE no=?').get(req.params.no); o ? res.json(rowOrder(o)) : res.status(404).json({ error: 'Sipariş bulunamadı.' }); });
 app.patch('/api/admin/orders/:no', (req, res) => {
   const s = +req.body.status;

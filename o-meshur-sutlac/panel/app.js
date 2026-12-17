@@ -209,6 +209,10 @@ function printFis(o) {
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-fis]'); if (!b) return;
+  if (!apOn()) { /* bu cihaz fiş bilgisayarı değil: dükkândaki yazıcıya gönder */
+    try { await api(`/api/admin/orders/${encodeURIComponent(b.dataset.fis)}/yazdir`, { method: 'POST' }); toast('Fiş dükkândaki yazıcıya gönderildi'); return; }
+    catch (x) { if (!/açık değil/.test(x.message)) { toast(x.message); return; } toast('Dükkândaki fiş bilgisayarı kapalı, bu cihazdan yazdırılıyor'); }
+  }
   const o = orders.find(x => x.no === b.dataset.fis) || await api('/api/admin/orders/' + encodeURIComponent(b.dataset.fis)).catch(() => null);
   if (o) printFis(o);
 });
@@ -255,7 +259,8 @@ let poll, lastNew = null, es = null, esRetry;
 function live() {
   if (!TOKEN || !('EventSource' in window)) return;
   try { es && es.close(); } catch (e) {}
-  es = new EventSource('/api/admin/events?token=' + encodeURIComponent(TOKEN));
+  es = new EventSource('/api/admin/events?token=' + encodeURIComponent(TOKEN) + (apOn() ? '&printer=1' : ''));
+  es.addEventListener('print', async e => { const d = JSON.parse(e.data); try { printFis(await api('/api/admin/orders/' + encodeURIComponent(d.no))); toast(`${d.no} fişi yazdırılıyor`); } catch (x) {} });
   es.addEventListener('order', e => { const d = JSON.parse(e.data); newOrder(d); });
   es.addEventListener('status', () => { refreshCount(true); if (view === 'siparisler') loadOrders(); });
   es.addEventListener('bh', () => { if (view === 'siparisler') loadOrders(); });
@@ -426,7 +431,7 @@ async function ayarlar() {
     <div class="setrow"><div><b>Paket servisi bugün kapat</b><p>Açıkken müşteriler bugün için paket sipariş veremez, gel-al devam eder. Gece kendiliğinden açılır.</p></div><label class="switch"><input type="checkbox" id="sPk" ${st.paketKapali ? 'checked' : ''} aria-label="Paket servisi bugün kapat"><span></span></label></div>
     <div class="setrow"><div><b>Yeni sipariş bildirimi</b><p>${notif === 'granted' ? 'Açık. Yeni sipariş gelince bu cihaza bildirim gelir.' : notif === 'denied' ? 'Tarayıcı ayarlarından engellenmiş.' : notif === 'yok' ? 'Bu cihaz bildirimleri desteklemiyor.' : 'Yeni sipariş gelince bu cihaza bildirim gelsin.'}</p></div>${notif === 'default' ? `<button class="btn sm" type="button" id="sNo">${ico('bell')}Aç</button>` : ''}</div>
     <div class="setrow"><div><b>Yeni siparişte sesli uyarı</b><p>${soundOn() ? 'Açık. Uygulama açıkken her yeni siparişte zil çalar.' : 'Kapalı.'}</p></div><div style="display:flex;gap:8px;align-items:center"><button class="btn sm line" type="button" id="sTest">Sesi dene</button><label class="switch"><input type="checkbox" id="sSnd" ${soundOn() ? 'checked' : ''} aria-label="Sesli uyarı"><span style="--on:var(--ok)"></span></label></div></div>
-    <div class="setrow"><div><b>Yeni siparişte fiş yazdır</b><p>${apOn() ? 'Açık. Bu cihaza gelen her yeni sipariş fiş yazıcıdan çıkar. Yalnızca dükkândaki bilgisayarda açın.' : 'Kapalı. Dükkândaki fiş yazıcılı bilgisayarda açın.'}</p></div><div style="display:flex;gap:8px;align-items:center"><button class="btn sm line" type="button" id="fTest">${ico('print')}Deneme fişi</button><label class="switch"><input type="checkbox" id="fAp" ${apOn() ? 'checked' : ''} aria-label="Yeni siparişte fiş yazdır"><span style="--on:var(--ok)"></span></label></div></div>
+    <div class="setrow"><div><b>Yeni siparişte fiş yazdır</b><p>${apOn() ? 'Açık. Bu cihaz fiş bilgisayarı: her yeni sipariş ve telefondan basılan her "Fiş yazdır" bu yazıcıdan çıkar. Yalnızca dükkândaki bilgisayarda açın.' : 'Kapalı. Dükkândaki fiş yazıcılı bilgisayarda açın. Açıldıktan sonra telefondan basılan fişler de oradan çıkar.'}</p></div><div style="display:flex;gap:8px;align-items:center"><button class="btn sm line" type="button" id="fTest">${ico('print')}Deneme fişi</button><label class="switch"><input type="checkbox" id="fAp" ${apOn() ? 'checked' : ''} aria-label="Yeni siparişte fiş yazdır"><span style="--on:var(--ok)"></span></label></div></div>
     <div class="setrow"><div><b>Fiş yazıcı kısayolu (Windows)</b><p>Fişin onay penceresi açılmadan basılması için uygulamayı bu kısayolla açın. Fiş yazıcısı Windows'ta varsayılan yazıcı olmalı.</p></div><a class="btn sm line" href="/panel/fis-yazici.bat" download>${ico('dl')}İndir</a></div>
     <div class="setrow"><div><b>Uygulamayı yükle</b><p>${standalone() ? 'Uygulama bu cihaza yüklü.' : isIOS ? 'Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye dokunun.' : installEvt ? 'Bu cihaza uygulama olarak yükleyin.' : 'Tarayıcı menüsünden "Uygulamayı yükle" ya da "Ana ekrana ekle"yi seçin.'}</p></div>${!standalone() ? `<button class="btn sm gold" type="button" data-install>${ico('install')}İndir</button>` : ''}</div>
    </div>
@@ -445,7 +450,7 @@ async function ayarlar() {
   </div>`;
   $('#sPk').onchange = async e => { try { await api('/api/admin/settings', { method: 'PUT', json: { paketKapali: e.target.checked } }); toast(e.target.checked ? 'Bugün paket servis kapatıldı' : 'Paket servis açıldı'); } catch (x) { toast(x.message); e.target.checked = !e.target.checked; } };
   $('#sTest').onclick = () => { unlockAudio(); beep(true); };
-  $('#fAp').onchange = e => { ls.set('ms_autoprint', e.target.checked ? '1' : '0'); if (e.target.checked) ls.set('ms_ap_since', String(Date.now())); toast(e.target.checked ? 'Yeni siparişler bu cihazdan yazdırılacak' : 'Otomatik fiş kapatıldı'); ayarlar(); };
+  $('#fAp').onchange = e => { ls.set('ms_autoprint', e.target.checked ? '1' : '0'); if (e.target.checked) ls.set('ms_ap_since', String(Date.now())); live(); toast(e.target.checked ? 'Yeni siparişler bu cihazdan yazdırılacak' : 'Otomatik fiş kapatıldı'); ayarlar(); };
   $('#fTest').onclick = () => printFis({ no: 'MS-DENEME', created: Date.now(), type: 'Paket', day: todayISO(), slot: '17:00–18:00', pay: 'Nakit', name: 'Deneme Müşteri', tel: '05XX XXX XX XX', mah: 'Abdi İpekçi Mah.', adr: 'Osman Hamdi Bey Cad. No: 18/A', note: 'Deneme fişidir', total: 470, items: [{ q: 1, name: 'Güveç Sütlaç', price: 220, old: 250 }, { q: 1, name: 'Menekşe Taze Kaşar 400 g', price: 250 }] });
   $('#sSnd').onchange = e => { ls.set('ms_sound', e.target.checked ? '1' : '0'); soundUI(); ayarlar(); };
   const no = $('#sNo'); if (no) no.onclick = async () => { await Notification.requestPermission(); ayarlar(); };
