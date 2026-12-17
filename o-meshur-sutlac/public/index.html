@@ -647,7 +647,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
 .days button.on,.slots button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .days button:disabled,.slots button:disabled{opacity:.4;cursor:not-allowed;text-decoration:line-through}
 .lbl{display:block;font-weight:700;font-size:15px;color:var(--navy);margin:14px 0 6px}
-.fs input[type=text],.fs input[type=tel],.fs textarea,.fs select{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.fs input[type=text],.fs input[type=tel],.fs input[type=email],.fs textarea,.fs select{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
 .fs textarea{min-height:90px;resize:vertical}
 .fs input:focus,.fs textarea:focus{border-color:var(--navy);outline:none}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -936,7 +936,7 @@ function renderCheckout(){
  if(!sl.some(s=>s.ok)){const alt=ds.find(d=>slotsFor(co.type,d).some(s=>s.ok));if(alt&&alt!==co.day){co.day=alt;sl=slotsFor(co.type,co.day)}}
  if(!sl.find(s=>s.l===co.slot&&s.ok))co.slot=(sl.find(s=>s.ok)||{}).l||null;
  const v=id=>{const e=$('#'+id);return e?e.value:''};
- const keep={ad:v('fAd'),tel:v('fTel'),mah:v('fMah'),adr:v('fAdr'),not:v('fNot'),kvkk:$('#fKvkk')?$('#fKvkk').checked:false};
+ const keep={ad:v('fAd'),tel:v('fTel'),mail:v('fMail'),mah:v('fMah'),adr:v('fAdr'),not:v('fNot'),kvkk:$('#fKvkk')?$('#fKvkk').checked:false};
  const paketOff=set.paketKapali&&co.day===n.date;
  w.innerHTML=`<div class="co"><form id="coForm" novalidate>
   <h1>Siparişi tamamla</h1><p class="lead">Ödeme teslimatta. Online ödeme ve kart bilgisi yok.</p>
@@ -953,6 +953,7 @@ function renderCheckout(){
   <fieldset class="fs"><legend>İletişim bilgileri</legend>
    <div class="two"><div><label class="lbl" for="fAd">Ad soyad</label><input type="text" id="fAd" autocomplete="name" value="${esc(keep.ad)}"></div>
    <div><label class="lbl" for="fTel">Cep telefonu</label><input type="tel" id="fTel" autocomplete="tel" inputmode="tel" placeholder="05xx xxx xx xx" value="${esc(keep.tel)}"></div></div>
+   <label class="lbl" for="fMail">E-posta</label><input type="email" id="fMail" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="ornek@mail.com" value="${esc(keep.mail)}">
    ${co.type==='Paket'?`<label class="lbl" for="fMah">Mahalle</label><input type="text" id="fMah" autocomplete="address-level3" placeholder="Örn. Abdi İpekçi" value="${esc(keep.mah)}">
    <label class="lbl" for="fAdr">Açık adres</label><textarea id="fAdr" autocomplete="street-address" placeholder="Cadde, sokak, bina ve daire no">${esc(keep.adr)}</textarea>`:''}
    <label class="lbl" for="fNot">Sipariş notu (isteğe bağlı)</label><input type="text" id="fNot" placeholder="Örn. zile basmayın" value="${esc(keep.not)}">
@@ -975,16 +976,17 @@ $('#coWrap').addEventListener('change',e=>{if(e.target.name==='type'){co.type=e.
 $('#coWrap').addEventListener('click',e=>{const d=e.target.closest('[data-day]'),s=e.target.closest('[data-slot]');if(d){co.day=d.dataset.day;co.slot=null;renderCheckout()}if(s&&!s.disabled){co.slot=s.dataset.slot;renderCheckout()}});
 $('#coWrap').addEventListener('submit',e=>{e.preventDefault();
  const err=$('#coErr'),ad=$('#fAd').value.trim(),telRaw=$('#fTel').value.replace(/\D/g,''),tel=telRaw.replace(/^90/,'').replace(/^0/,'');
- const mah=co.type==='Paket'?$('#fMah').value.trim():'',adr=co.type==='Paket'?$('#fAdr').value.trim():'';
+ const mail=$('#fMail').value.trim().toLowerCase(),mah=co.type==='Paket'?$('#fMah').value.trim():'',adr=co.type==='Paket'?$('#fAdr').value.trim():'';
  const fail=(m,id)=>{err.textContent=m;if(id)$('#'+id).focus({preventScroll:true});err.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})};
  if(ad.length<3)return fail('Lütfen adınızı ve soyadınızı yazın.','fAd');
  if(!/^5\d{9}$/.test(tel))return fail('Lütfen 05 ile başlayan 11 haneli cep telefonunuzu yazın.','fTel');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail))return fail('Lütfen geçerli bir e-posta adresi yazın.','fMail');
  if(co.type==='Paket'&&(mah.length<2||adr.length<8))return fail('Paket servis için mahalle ve açık adres gerekli.',mah.length<2?'fMah':'fAdr');
  if(!co.slot)return fail('Lütfen bir saat seçin.');
  const sl=slotsFor(co.type,co.day).find(s=>s.l===co.slot);if(!sl||!sl.ok){renderCheckout();return}
  if(!$('#fKvkk').checked)return fail('Devam etmek için KVKK onay kutusunu işaretleyin.','fKvkk');
  const {it}=totals();const btn=$('.sum .btn');btn.disabled=true;btn.textContent='Gönderiliyor…';const n=now();
- const body={type:co.type,day:co.day,slot:co.slot,pay:co.pay,name:ad,tel:'0'+tel,mah,adr,note:$('#fNot').value.trim(),items:it.map(x=>({id:x.p.id,q:x.q}))};
+ const body={type:co.type,day:co.day,slot:co.slot,pay:co.pay,name:ad,tel:'0'+tel,email:mail,mah,adr,note:$('#fNot').value.trim(),items:it.map(x=>({id:x.p.id,q:x.q}))};
  fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Sipariş gönderilemedi. Lütfen tekrar deneyin ya da 0532 152 41 37\'yi arayın.');return j}).then(j=>{
   const no=j.no;cart={};saveCart();
   const msg=[`Merhaba, sitenizden sipariş verdim.`,`Sipariş no: ${no}`,`${co.type==='Paket'?'Paket servis':'Gel-al'}: ${fmtDay(co.day,n.date)} ${co.slot}`,...j.items.map(i=>`- ${i.q} x ${i.name}`),j.total?`Toplam: ${tl(j.total)}`:'',`Ödeme: ${co.type==='Paket'?'Kapıda':'Mağazada'} ${co.pay.toLowerCase()}`,`Ad: ${ad}`].filter(Boolean).join('\n');

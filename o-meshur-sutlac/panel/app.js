@@ -119,7 +119,7 @@ async function siparisler() {
   <div class="filters">
    <div class="chips" id="fSt">${[['acik', 'Açık'], ['tamam', 'Teslim edilen'], ['iptal', 'İptal'], ['', 'Tümü']].map(([k, t]) => `<button type="button" data-s="${k}" class="${of.status === k ? 'on' : ''}">${t}</button>`).join('')}</div>
    <div class="chips" id="fTy">${[['', 'Hepsi'], ['Paket', 'Paket'], ['Gel-al', 'Gel-al']].map(([k, t]) => `<button type="button" data-t="${k}" class="${of.type === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-   <input type="search" id="fQ" placeholder="Sipariş no, ad veya telefon" value="${esc(of.q)}">
+   <input type="search" id="fQ" placeholder="Sipariş no, ad, telefon, e-posta" value="${esc(of.q)}">
    <input type="date" id="fFrom" value="${of.from}" aria-label="Başlangıç tarihi">
    <input type="date" id="fTo" value="${of.to}" aria-label="Bitiş tarihi">
   </div>
@@ -140,7 +140,7 @@ async function loadOrders() {
    <article class="ord ${o.status === 0 && o.created > seen ? 'new' : ''}">
     <div>
      <h3>${esc(o.no)} <span class="badge ${o.type === 'Paket' ? 'p' : 'g'}">${o.type === 'Paket' ? 'Paket' : 'Gel-al'} · ${dayLbl(o.day)} ${esc(o.slot)}</span>${o.status === 0 ? '<span class="badge n">Yeni</span>' : ''}${o.status === 9 ? '<span class="badge x">İptal</span>' : ''}</h3>
-     <p class="m">${dt(o.created)} · <b style="color:var(--ink)">${esc(o.name)}</b> · <a href="tel:${esc(o.tel)}">${esc(o.tel)}</a> · ${o.type === 'Paket' ? 'Kapıda' : 'Mağazada'} ${esc(o.pay.toLocaleLowerCase('tr'))}</p>
+     <p class="m">${dt(o.created)} · <b style="color:var(--ink)">${esc(o.name)}</b> · <a href="tel:${esc(o.tel)}">${esc(o.tel)}</a>${o.email ? ` · <a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : ''} · ${o.type === 'Paket' ? 'Kapıda' : 'Mağazada'} ${esc(o.pay.toLocaleLowerCase('tr'))}</p>
      ${o.type === 'Paket' ? `<p class="m">${esc(o.mah)}, ${esc(o.adr)}</p>` : ''}
      <p class="it">${o.items.map(i => `${i.q} x ${nb(i.name)}`).join(', ')}</p>
      ${o.note ? `<p class="m">Not: ${esc(o.note)}</p>` : ''}

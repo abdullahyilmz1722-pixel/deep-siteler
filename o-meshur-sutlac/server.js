@@ -55,6 +55,7 @@ const addCol = (t, c, def) => { if (!db.prepare(`SELECT 1 FROM pragma_table_info
 addCol('products', 'old_price', 'REAL');
 addCol('products', 'kdv', 'REAL DEFAULT 1');
 addCol('products', 'bh_id', "TEXT DEFAULT ''"); addCol('products', 'bh_name', "TEXT DEFAULT ''"); addCol('products', 'bh_barcode', "TEXT DEFAULT ''");
+addCol('orders', 'email', "TEXT DEFAULT ''");
 addCol('orders', 'bh_status', "TEXT DEFAULT ''"); addCol('orders', 'bh_guid', "TEXT DEFAULT ''"); addCol('orders', 'bh_url', "TEXT DEFAULT ''");
 addCol('orders', 'bh_err', "TEXT DEFAULT ''"); addCol('orders', 'bh_tries', 'INTEGER DEFAULT 0'); addCol('orders', 'bh_at', 'INTEGER');
 const getSet = (k, d) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r ? JSON.parse(r.v) : d; };
@@ -173,7 +174,7 @@ function bhPayload(o, firm) {
     firmId: firm, invoiceType: 3, /* belge no boş: faturayı müşteri BizimHesap'ta kendi numarasıyla keser, sipariş no açıklamada */
     note: clean(`Web sitesi siparişi ${o.no}. ${teslim}. Ödeme: ${pay}.${o.note ? ' Müşteri notu: ' + o.note : ''}`, 500),
     dates: { invoiceDate: isoTR(o.created), dueDate: isoTR(deliv), deliveryDate: isoTR(deliv) },
-    customer: { customerId: 'web-' + String(o.tel).replace(/\D/g, ''), title: o.name, taxOffice: '', taxNo: '', email: '', phone: o.tel, address: o.type === 'Paket' ? clean(`${o.mah}, ${o.adr}`, 400) : 'Mağazadan teslim alacak (gel-al)' },
+    customer: { customerId: 'web-' + String(o.tel).replace(/\D/g, ''), title: o.name, taxOffice: '', taxNo: '', email: o.email || '', phone: o.tel, address: o.type === 'Paket' ? clean(`${o.mah}, ${o.adr}`, 400) : 'Mağazadan teslim alacak (gel-al)' },
     details,
     amounts: { currency: 'TL', gross: sum('grossPrice'), discount: 0, net: sum('net'), tax: sum('tax'), total: sum('total') }
   };
@@ -257,6 +258,8 @@ app.post('/api/orders', (req, res) => {
   const pay = b.pay === 'Kredi kartı' ? 'Kredi kartı' : 'Nakit';
   if (name.length < 3) return res.status(400).json({ error: 'Lütfen adınızı ve soyadınızı yazın.' });
   if (!/^5\d{9}$/.test(tel)) return res.status(400).json({ error: 'Lütfen 05 ile başlayan cep telefonunuzu yazın.' });
+  const email = clean(b.email, 120).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi yazın.' });
   if (type === 'Paket' && (mah.length < 2 || adr.length < 8)) return res.status(400).json({ error: 'Paket servis için mahalle ve açık adres gerekli.' });
   if (!slotOk(type, String(b.day), String(b.slot))) return res.status(400).json({ error: 'Seçtiğiniz gün veya saat artık uygun değil. Lütfen başka bir saat seçin.' });
   const list = Array.isArray(b.items) ? b.items.slice(0, 40) : [];
@@ -274,8 +277,8 @@ app.post('/api/orders', (req, res) => {
   const no = db.transaction(() => {
     const c = db.prepare('SELECT COUNT(*) c FROM orders WHERE no LIKE ?').get(`MS-${ymd}-%`).c;
     const no = `MS-${ymd}-${String(c + 1).padStart(3, '0')}`;
-    db.prepare('INSERT INTO orders(no,created,type,day,slot,pay,name,tel,mah,adr,note,items,total,status,city,bh_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)')
-      .run(no, Date.now(), type, String(b.day), String(b.slot), pay, name, '0' + tel, mah, adr, clean(b.note, 200), JSON.stringify(items), total, g.region || g.city, bhAuto() ? 'bekliyor' : '');
+    db.prepare('INSERT INTO orders(no,created,type,day,slot,pay,name,tel,mah,adr,note,items,total,status,city,bh_status,email) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?)')
+      .run(no, Date.now(), type, String(b.day), String(b.slot), pay, name, '0' + tel, mah, adr, clean(b.note, 200), JSON.stringify(items), total, g.region || g.city, bhAuto() ? 'bekliyor' : '', email);
     return no;
   })();
   broadcast('order', { no, type, name, total, created: Date.now() });
@@ -389,7 +392,7 @@ function findOrders(qs) {
   else if (qs.status === 'iptal') w.push('status=9');
   if (/^\d{4}-\d{2}-\d{2}$/.test(qs.from || '')) { w.push('created>=?'); a.push(Date.parse(qs.from + 'T00:00:00+03:00')); }
   if (/^\d{4}-\d{2}-\d{2}$/.test(qs.to || '')) { w.push('created<?'); a.push(Date.parse(qs.to + 'T00:00:00+03:00') + 864e5); }
-  if (qs.q) { w.push('(no LIKE ? OR name LIKE ? OR tel LIKE ?)'); const s = '%' + clean(qs.q, 40) + '%'; a.push(s, s, s); }
+  if (qs.q) { w.push('(no LIKE ? OR name LIKE ? OR tel LIKE ? OR email LIKE ?)'); const s = '%' + clean(qs.q, 40) + '%'; a.push(s, s, s, s); }
   return db.prepare(`SELECT * FROM orders ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY created DESC LIMIT 1000`).all(...a).map(rowOrder);
 }
 app.get('/api/admin/orders', (req, res) => res.json(findOrders(req.query)));
@@ -434,12 +437,12 @@ async function orderWorkbook(orders, title) {
   s1.columns = [
     { header: 'Sipariş No', key: 'no', width: 16 }, { header: 'Sipariş Tarihi', key: 'dt', width: 18 }, { header: 'Teslim Şekli', key: 'type', width: 13 },
     { header: 'Teslim Günü', key: 'day', width: 13 }, { header: 'Teslim Saati', key: 'slot', width: 13 }, { header: 'Müşteri', key: 'name', width: 22 },
-    { header: 'Telefon', key: 'tel', width: 14 }, { header: 'Mahalle', key: 'mah', width: 16 }, { header: 'Adres', key: 'adr', width: 36 },
+    { header: 'Telefon', key: 'tel', width: 14 }, { header: 'E-posta', key: 'email', width: 24 }, { header: 'Mahalle', key: 'mah', width: 16 }, { header: 'Adres', key: 'adr', width: 36 },
     { header: 'Ürün Kodu', key: 'pid', width: 16 }, { header: 'Ürün', key: 'pname', width: 30 }, { header: 'Adet', key: 'q', width: 7 },
     { header: 'KDV %', key: 'kdv', width: 7 }, { header: 'Birim Fiyat (KDV Dahil)', key: 'price', width: 14, style: { numFmt: '#,##0.00 "₺"' } }, { header: 'Tutar (KDV Dahil)', key: 'line', width: 14, style: { numFmt: '#,##0.00 "₺"' } },
     { header: 'Ödeme', key: 'pay', width: 18 }, { header: 'Durum', key: 'st', width: 14 }, { header: 'Not', key: 'note', width: 24 }
   ];
-  for (const o of orders) for (const i of o.items) s1.addRow({ no: o.no, dt: trDateTime(o.created), type: o.type === 'Paket' ? 'Paket servis' : 'Gel-al', day: trDay(o.day), slot: o.slot, name: o.name, tel: o.tel, mah: o.mah, adr: o.adr, pid: i.id, pname: i.name, q: i.q, kdv: i.kdv ?? 1, price: i.price ?? null, line: i.price ? i.price * i.q : null, pay: (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + o.pay.toLocaleLowerCase('tr'), st: statusName(o), note: o.note });
+  for (const o of orders) for (const i of o.items) s1.addRow({ no: o.no, dt: trDateTime(o.created), type: o.type === 'Paket' ? 'Paket servis' : 'Gel-al', day: trDay(o.day), slot: o.slot, name: o.name, tel: o.tel, email: o.email || '', mah: o.mah, adr: o.adr, pid: i.id, pname: i.name, q: i.q, kdv: i.kdv ?? 1, price: i.price ?? null, line: i.price ? i.price * i.q : null, pay: (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + o.pay.toLocaleLowerCase('tr'), st: statusName(o), note: o.note });
   head(s1);
   const s2 = wb.addWorksheet('Sipariş Özeti');
   s2.columns = [{ header: 'Sipariş No', key: 'no', width: 16 }, { header: 'Sipariş Tarihi', key: 'dt', width: 18 }, { header: 'Müşteri', key: 'name', width: 22 }, { header: 'Telefon', key: 'tel', width: 14 }, { header: 'Teslim', key: 't', width: 30 }, { header: 'Ürünler', key: 'items', width: 48 }, { header: 'Toplam (KDV Dahil)', key: 'total', width: 16, style: { numFmt: '#,##0.00 "₺"' } }, { header: 'Ödeme', key: 'pay', width: 18 }, { header: 'Durum', key: 'st', width: 14 }];
