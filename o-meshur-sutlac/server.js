@@ -570,16 +570,20 @@ app.delete('/api/admin/products/:id', (req, res) => {
 });
 
 /* ---------- Yönetim: müşteriler (siparişlerden derlenir) ---------- */
+const custKey = o => o.corp && o.tax_no ? 'v' + o.tax_no : 't' + o.tel;
 function customers(q) {
   const map = new Map();
   for (const o of db.prepare('SELECT * FROM orders ORDER BY created').all()) {
-    const key = o.corp && o.tax_no ? 'v' + o.tax_no : 't' + o.tel;
-    const c = map.get(key) || { key, corp: 0, name: '', tel: '', email: '', mah: '', adr: '', corpTitle: '', taxOffice: '', taxNo: '', corpAddr: '', orders: 0, cancelled: 0, spent: 0, first: o.created, last: o.created, lastNo: '' };
+    const key = custKey(o);
+    const c = map.get(key) || { key, corp: 0, name: '', tel: '', email: '', mah: '', adr: '', corpTitle: '', taxOffice: '', taxNo: '', corpAddr: '', orders: 0, cancelled: 0, spent: 0, qty: 0, products: {}, first: o.created, last: o.created, lastNo: '' };
     Object.assign(c, { name: o.name, tel: o.tel, last: o.created, lastNo: o.no });
     if (o.email) c.email = o.email;
     if (o.type === 'Paket' && o.adr) { c.mah = o.mah; c.adr = o.adr; }
     if (o.corp) Object.assign(c, { corp: 1, corpTitle: o.corp_title, taxOffice: o.tax_office, taxNo: o.tax_no, corpAddr: o.corp_addr });
-    if (o.status === 9) c.cancelled++; else { c.orders++; c.spent += o.total || 0; }
+    if (o.status === 9) c.cancelled++; else {
+      c.orders++; c.spent += o.total || 0;
+      for (const i of JSON.parse(o.items || '[]')) { c.qty += i.q; c.products[i.name] = (c.products[i.name] || 0) + i.q; }
+    }
     map.set(key, c);
   }
   let list = [...map.values()].sort((a, b) => b.last - a.last);
@@ -594,15 +598,30 @@ app.get('/api/admin/customers/export.xlsx', async (req, res) => {
     { header: 'Müşteri', key: 'name', width: 24 }, { header: 'Telefon', key: 'tel', width: 14 }, { header: 'E-posta', key: 'email', width: 28 },
     { header: 'Mahalle', key: 'mah', width: 16 }, { header: 'Adres', key: 'adr', width: 40 },
     { header: 'Müşteri Türü', key: 'ft', width: 12 }, { header: 'Firma Ünvanı', key: 'ct', width: 30 }, { header: 'Vergi Dairesi', key: 'vd', width: 16 }, { header: 'Vergi / TC No', key: 'vn', width: 14 }, { header: 'Fatura Adresi', key: 'fa', width: 40 },
-    { header: 'Sipariş Sayısı', key: 'n', width: 12 }, { header: 'Toplam Harcama (KDV Dahil)', key: 'spent', width: 18, style: { numFmt: '#,##0.00 "₺"' } },
+    { header: 'Sipariş Sayısı', key: 'n', width: 12 }, { header: 'Toplam Ürün Adedi', key: 'qty', width: 12 }, { header: 'Aldığı Ürünler (adet)', key: 'pr', width: 60 }, { header: 'Toplam Harcama (KDV Dahil)', key: 'spent', width: 18, style: { numFmt: '#,##0.00 "₺"' } },
     { header: 'İlk Sipariş', key: 'first', width: 18 }, { header: 'Son Sipariş', key: 'last', width: 18 }, { header: 'Son Sipariş No', key: 'lastNo', width: 16 }
   ];
   const key = clean(req.query.key, 40), list = customers(key ? '' : req.query.q).filter(c => !key || c.key === key);
   if (key && !list.length) return res.status(404).json({ error: 'Müşteri bulunamadı.' });
-  for (const c of list) ws.addRow({ name: c.name, tel: c.tel, email: c.email, mah: c.mah, adr: c.adr, ft: c.corp ? 'Kurumsal' : 'Bireysel', ct: c.corpTitle, vd: c.taxOffice, vn: c.taxNo, fa: c.corpAddr, n: c.orders, spent: c.spent, first: trDateTime(c.first), last: trDateTime(c.last), lastNo: c.lastNo });
+  for (const c of list) ws.addRow({ name: c.name, tel: c.tel, email: c.email, mah: c.mah, adr: c.adr, ft: c.corp ? 'Kurumsal' : 'Bireysel', ct: c.corpTitle, vd: c.taxOffice, vn: c.taxNo, fa: c.corpAddr, n: c.orders, qty: c.qty, pr: Object.entries(c.products).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} x ${v}`).join(', '), spent: c.spent, first: trDateTime(c.first), last: trDateTime(c.last), lastNo: c.lastNo });
   const r = ws.getRow(1); r.font = { bold: true, color: { argb: 'FFFFFFFF' } }; r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E1C44' } }; r.height = 22;
   ws.views = [{ state: 'frozen', ySplit: 1 }]; ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ws.columnCount } };
-  if (key) { /* tek müşteri: siparişleri de ikinci sayfada */
+  /* Satın aldıkları: her siparişteki her ürün ayrı satır (toplu ve tek müşteri dosyasında) */
+  const keys = new Set(list.map(c => c.key)), byKey = new Map(list.map(c => [c.key, c]));
+  const s3 = wb.addWorksheet('Satın Aldıkları');
+  s3.columns = [
+    { header: 'Müşteri', key: 'name', width: 24 }, { header: 'Firma Ünvanı', key: 'ct', width: 28 }, { header: 'Telefon', key: 'tel', width: 14 },
+    { header: 'Sipariş No', key: 'no', width: 16 }, { header: 'Sipariş Tarihi', key: 'dt', width: 18 }, { header: 'Teslim', key: 't', width: 30 },
+    { header: 'Ürün Kodu', key: 'pid', width: 12 }, { header: 'Ürün', key: 'pname', width: 32 }, { header: 'Adet', key: 'q', width: 7 },
+    { header: 'Birim Fiyat (KDV Dahil)', key: 'price', width: 14, style: { numFmt: '#,##0.00 "₺"' } }, { header: 'Tutar (KDV Dahil)', key: 'line', width: 14, style: { numFmt: '#,##0.00 "₺"' } },
+    { header: 'Ödeme', key: 'pay', width: 18 }, { header: 'Durum', key: 'st', width: 14 }
+  ];
+  for (const o of db.prepare('SELECT * FROM orders ORDER BY created DESC').all().filter(o => keys.has(custKey(o))).map(rowOrder)) {
+    const c = byKey.get(custKey(o));
+    for (const i of o.items) s3.addRow({ name: o.name, ct: o.corp ? o.corp_title : '', tel: o.tel, no: o.no, dt: trDateTime(o.created), t: `${o.type === 'Paket' ? 'Paket servis' : 'Gel-al'} ${trDay(o.day)} ${o.slot}`, pid: i.code || i.id, pname: i.name, q: i.q, price: i.price ?? null, line: i.price ? i.price * i.q : null, pay: (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + o.pay.toLocaleLowerCase('tr'), st: statusName(o) });
+  }
+  { const h = s3.getRow(1); h.font = { bold: true, color: { argb: 'FFFFFFFF' } }; h.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E1C44' } }; h.height = 22; s3.views = [{ state: 'frozen', ySplit: 1 }]; s3.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: s3.columnCount } }; }
+  if (key) { /* tek müşteri: sipariş özeti de ayrı sayfada */
     const c = list[0], os = db.prepare('SELECT * FROM orders ORDER BY created DESC').all().filter(o => (o.corp && o.tax_no ? 'v' + o.tax_no : 't' + o.tel) === c.key);
     const s2 = wb.addWorksheet('Siparişleri');
     s2.columns = [{ header: 'Sipariş No', key: 'no', width: 16 }, { header: 'Sipariş Tarihi', key: 'dt', width: 18 }, { header: 'Teslim', key: 't', width: 30 }, { header: 'Ürünler', key: 'items', width: 50 }, { header: 'Toplam (KDV Dahil)', key: 'total', width: 16, style: { numFmt: '#,##0.00 "₺"' } }, { header: 'Ödeme', key: 'pay', width: 18 }, { header: 'Durum', key: 'st', width: 14 }];

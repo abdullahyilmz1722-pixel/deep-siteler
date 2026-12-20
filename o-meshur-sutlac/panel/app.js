@@ -446,8 +446,9 @@ async function loadCust() {
      <p class="m">${c.corp ? `${esc(c.name)} · ` : ''}<a href="tel:${esc(c.tel)}">${esc(c.tel)}</a>${c.email ? ` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}</p>
      ${c.adr ? `<p class="m">${esc(c.mah)}, ${esc(c.adr)}</p>` : ''}
      ${c.corp ? `<p class="m">${esc(c.taxOffice)} V.D. · ${esc(c.taxNo)} · ${esc(c.corpAddr)}</p>` : ''}
+     ${Object.keys(c.products).length ? `<p class="it">${Object.entries(c.products).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} x ${nb(k)}`).join(', ')}</p>` : ''}
     </div>
-    <div class="side2"><div class="tot">${tl(c.spent)}</div><p class="m">${num(c.orders)} sipariş${c.cancelled ? ` · ${num(c.cancelled)} iptal` : ''}<br>Son: ${dt(c.last)}</p><button class="btn line sm" type="button" data-cx="${esc(c.key)}" data-cn="${esc(c.corp ? c.corpTitle : c.name)}">${ico('dl')}Excel indir</button></div>
+    <div class="side2"><div class="tot">${tl(c.spent)}</div><p class="m">${num(c.orders)} sipariş · ${num(c.qty)} ürün${c.cancelled ? ` · ${num(c.cancelled)} iptal` : ''}<br>Son: ${dt(c.last)}</p><button class="btn line sm" type="button" data-cx="${esc(c.key)}" data-cn="${esc(c.corp ? c.corpTitle : c.name)}">${ico('dl')}Excel indir</button></div>
    </article>`).join('') : `<div class="empty">${custQ ? 'Aramaya uyan müşteri yok.' : 'Henüz sipariş veren müşteri yok.'}</div>`;
 }
 
