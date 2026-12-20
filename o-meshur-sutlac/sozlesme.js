@@ -11,7 +11,9 @@ const SELLER = {
   vkn: '6150399317',
   mersis: '0615039931700001',
   sicil: '26726',
-  web: 'www.menekseasya.com.tr'
+  web: 'www.menekseasya.com.tr',
+  kep: '', /* KEP adresi: işletme panelde Ayarlar'dan girer */
+  oda: ''  /* Kayıtlı olduğu meslek odası */
 };
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tl = n => Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
@@ -27,7 +29,9 @@ function sellerBlock() {
 <tr><th>E-posta</th><td>${e(SELLER.eposta)}</td></tr>
 <tr><th>Vergi dairesi / no</th><td>${e(SELLER.vd)} / ${e(SELLER.vkn)}</td></tr>
 <tr><th>MERSİS no</th><td>${e(SELLER.mersis)}</td></tr>
-<tr><th>Ticaret sicil no</th><td>${e(SELLER.sicil)}</td></tr>
+<tr><th>Ticaret sicil no</th><td>${e(SELLER.sicil)}</td></tr>${SELLER.kep ? `
+<tr><th>KEP adresi</th><td>${e(SELLER.kep)}</td></tr>` : ''}${SELLER.oda ? `
+<tr><th>Kayıtlı olduğu oda</th><td>${e(SELLER.oda)}</td></tr>` : ''}
 </table>`;
 }
 

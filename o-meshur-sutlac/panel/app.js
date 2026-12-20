@@ -485,6 +485,12 @@ async function ayarlar() {
     <div class="setrow"><div style="flex:1"><b>Tüm ürünlerin KDV oranı</b><p>Kanun değişirse buradan hepsini birden güncelleyin. Tek ürün için Ürünler bölümünü kullanın.</p></div><div style="display:flex;gap:8px;align-items:center"><input type="number" id="kdvAll" min="0" max="100" step="1" value="${BH.kdvDefault ?? 1}" style="width:76px" aria-label="KDV oranı"><button class="btn sm line" type="button" id="kdvB">Uygula</button></div></div>
     <form id="bhF" novalidate style="padding-top:14px"><div class="field"><label for="bhK">${BH.configured ? 'API anahtarını değiştir' : 'BizimHesap API anahtarı'}</label><input type="text" id="bhK" autocomplete="off" spellcheck="false" placeholder="BizimHesap'tan aldığınız anahtar"></div><p class="err" id="bhErr"></p><button class="btn" type="submit">Kaydet</button></form>
    </div>
+   <div class="panel"><h2>Yasal firma bilgileri</h2>
+    <p class="sub" style="margin:0 0 10px">Sitenin altında ve satış sözleşmelerinde görünür. Diğer firma bilgileri sitede kayıtlı.</p>
+    <form id="slF" novalidate><div class="field"><label for="slK">KEP adresi</label><input type="text" inputmode="email" id="slK" autocomplete="off" spellcheck="false" placeholder="ornek@hs01.kep.tr"></div>
+    <div class="field"><label for="slO">Kayıtlı olduğu oda</label><input type="text" id="slO" autocomplete="off" placeholder="Örn. Gebze Ticaret Odası"></div>
+    <p class="err" id="slE"></p><button class="btn" type="submit">Kaydet</button></form>
+   </div>
    <div class="panel"><h2>Şifreyi değiştir</h2>
     <form id="pwF" novalidate><div class="field"><label for="pw0">Mevcut şifre</label><input type="password" id="pw0" autocomplete="current-password"></div>
     <div class="field"><label for="pw1">Yeni şifre (en az 8 karakter)</label><input type="password" id="pw1" autocomplete="new-password"></div>
@@ -493,6 +499,8 @@ async function ayarlar() {
   </div>`;
   $('#sPk').onchange = async e => { try { await api('/api/admin/settings', { method: 'PUT', json: { paketKapali: e.target.checked } }); toast(e.target.checked ? 'Bugün paket servis kapatıldı' : 'Paket servis açıldı'); } catch (x) { toast(x.message); e.target.checked = !e.target.checked; } };
   $('#sTest').onclick = () => { unlockAudio(); beep(true); };
+  api('/api/admin/seller').then(x => { $('#slK').value = x.kep || ''; $('#slO').value = x.oda || ''; }).catch(() => {});
+  $('#slF').onsubmit = async e => { e.preventDefault(); $('#slE').textContent = ''; try { await api('/api/admin/seller', { method: 'PUT', json: { kep: $('#slK').value.trim(), oda: $('#slO').value.trim() } }); toast('Firma bilgileri kaydedildi'); } catch (x) { $('#slE').textContent = x.message; } };
   $('#fAp').onchange = e => { ls.set('ms_autoprint', e.target.checked ? '1' : '0'); if (e.target.checked) ls.set('ms_ap_since', String(Date.now())); live(); toast(e.target.checked ? 'Yeni siparişler bu cihazdan yazdırılacak' : 'Otomatik fiş kapatıldı'); ayarlar(); };
   $('#fTest').onclick = () => printFis({ no: 'MS-DENEME', created: Date.now(), type: 'Paket', day: todayISO(), slot: '17:00–18:00', pay: 'Nakit', name: 'Deneme Müşteri', tel: '05XX XXX XX XX', mah: 'Abdi İpekçi Mah.', adr: 'Osman Hamdi Bey Cad. No: 18/A', note: 'Deneme fişidir', total: 470, items: [{ q: 1, name: 'Güveç Sütlaç', price: 220, old: 250 }, { q: 1, name: 'Menekşe Taze Kaşar 400 g', price: 250 }] });
   $('#sSnd').onchange = e => { ls.set('ms_sound', e.target.checked ? '1' : '0'); soundUI(); ayarlar(); };

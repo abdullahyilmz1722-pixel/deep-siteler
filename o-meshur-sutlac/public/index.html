@@ -786,7 +786,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
       <div><h4>Sipariş</h4><ul><li><a href="#sutlac">Online Sipariş</a></li><li><a href="#sepet">Sepetim</a></li><li><a href="#takip">Sipariş Takibi</a></li><li><a href="https://wa.me/905321524137" target="_blank" rel="noopener">WhatsApp Sipariş</a></li><li><a href="/panel/">Yönetim Paneli</a></li></ul></div>
       <div><h4>İletişim</h4><ul><li>Mağaza: Abdi İpekçi, Osman Hamdi Bey Cad. No: 18/A, Darıca/Kocaeli</li><li><a href="tel:+905321524137">0532 152 41 37</a></li><li><a href="mailto:info@menekseasya.com.tr">info@menekseasya.com.tr</a></li><li>Pzt–Cmt 09:00–20:30</li></ul></div>
     </div>
-    <div class="f-legal"><b>MENEKŞE ASYA GIDA TUR İNŞ TAŞ SAN VE TİC LTD ŞTİ</b> · Merkez: İstasyon Mah. 1410. Sk. No: 20 A, 41400 Gebze/Kocaeli · MERSİS: 0615039931700001 · Uluçınar V.D. 6150399317 · Ticaret Sicil No: 26726</div>
+    <div class="f-legal"><b>MENEKŞE ASYA GIDA TUR İNŞ TAŞ SAN VE TİC LTD ŞTİ</b> · Merkez: İstasyon Mah. 1410. Sk. No: 20 A, 41400 Gebze/Kocaeli · MERSİS: 0615039931700001 · Uluçınar V.D. 6150399317 · Ticaret Sicil No: 26726<span id="fKep"></span></div>
     <div class="f-bot"><span>© 2026 O Meşhur Sütlaç. Tüm hakları saklıdır.</span><a href="http://www.menekseasya.com.tr/" target="_blank" rel="noopener">menekseasya.com.tr</a></div>
   </div>
 </footer>
@@ -1170,6 +1170,7 @@ async function legal(kind){let html='';
  const close=()=>{m.remove();document.removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')close()};
  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('.x'))close()});document.addEventListener('keydown',k);document.body.appendChild(m);$('.x',m).focus()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-legal]');if(b){e.preventDefault();e.stopPropagation();legal(b.dataset.legal)}},true);
+fetch('/api/seller').then(r=>r.json()).then(x=>{const f=document.getElementById('fKep');if(!f)return;f.textContent=(x.kep?' · KEP: '+x.kep:'')+(x.oda?' · '+x.oda:'')}).catch(()=>{});
 async function fillCorp(){const s=document.getElementById('kSeller'),c=document.getElementById('kContract');if(!s||s.dataset.ok)return;
  try{const j=await fetch('/api/contract/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.json());
   const tmp=document.createElement('div');tmp.innerHTML=j.obf;const kv=tmp.querySelector('table.kv');s.innerHTML=kv?kv.outerHTML:'';c.innerHTML=j.obf+j.mss;s.dataset.ok=1}catch(e){}}

@@ -312,7 +312,9 @@ app.post('/api/contract/preview', (req, res) => {
   const d = contractData(req.body || {});
   res.json({ obf: SZ.onBilgilendirme(d), mss: SZ.mesafeliSozlesme(d) });
 });
-app.get('/api/seller', (req, res) => res.json(SZ.SELLER));
+const sellerExtra = () => { const x = getSet('seller_extra', {}) || {}; SZ.SELLER.kep = x.kep || ''; SZ.SELLER.oda = x.oda || ''; };
+sellerExtra();
+app.get('/api/seller', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(SZ.SELLER); });
 app.get('/sozlesme/:no', (req, res) => {
   const o = db.prepare('SELECT * FROM orders WHERE no=?').get(clean(req.params.no, 20).toUpperCase());
   if (!o || !o.contract || o.tel.slice(-4) !== clean(req.query.t, 4)) return res.status(404).send('Sözleşme bulunamadı. Sipariş numarasını ve telefonunuzun son 4 hanesini kontrol edin.');
@@ -724,6 +726,12 @@ const bhState = () => {
   const f = bhFirm(); const c = st => db.prepare('SELECT COUNT(*) c FROM orders WHERE bh_status=?').get(st).c;
   return { configured: !!f, masked: f ? f.slice(0, 4) + '••••••••' + f.slice(-4) : '', auto: getSet('bh_auto', true) !== false, kdvDefault: getSet('kdv_default', 1), depo: getSet('bh_depo', {}) || {}, sent: c('gonderildi'), pending: c('bekliyor'), failed: c('hata') + c('belirsiz') };
 };
+app.get('/api/admin/seller', (req, res) => res.json({ kep: SZ.SELLER.kep, oda: SZ.SELLER.oda }));
+app.put('/api/admin/seller', (req, res) => {
+  const kep = clean((req.body || {}).kep, 120).toLowerCase(), oda = clean((req.body || {}).oda, 120);
+  if (kep && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(kep)) return res.status(400).json({ error: 'KEP adresini örnekteki gibi yazın: firmaadi@hs01.kep.tr' });
+  putSet('seller_extra', { kep, oda }); sellerExtra(); res.json({ kep, oda });
+});
 app.get('/api/admin/bizimhesap', (req, res) => res.json(bhState()));
 app.put('/api/admin/bizimhesap', (req, res) => {
   const b = req.body || {};
