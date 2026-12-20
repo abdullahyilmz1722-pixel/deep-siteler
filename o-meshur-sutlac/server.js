@@ -314,7 +314,9 @@ process.on('unhandledRejection', e => console.error('Yakalanmamış hata:', e &&
 /* Gerçek ziyaretçi IP'si: yalnızca sunucunun kendi iç ağındaki vekil sunuculara güvenilir.
    Böylece biri "X-Forwarded-For" başlığına sahte IP yazarak deneme sınırlarını aşamaz. */
 const isInternalIp = ip => { ip = String(ip || '').replace(/^::ffff:/, ''); return ip === '::1' || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip) || /^(f[cd]|fe80)/i.test(ip); };
-app.set('trust proxy', ip => isInternalIp(ip));
+/* Railway: bağlantı iç ağdan gelir (1. adım), X-Forwarded-For'un sonundaki adres Railway'in kenar sunucusudur (2. adım).
+   Ziyaretçinin gerçek IP'si bunların hemen önündeki adrestir; daha soldaki (ziyaretçinin uydurabileceği) değerlere bakılmaz. */
+app.set('trust proxy', 2);
 app.disable('x-powered-by');
 app.use(compression({ filter: (req, res) => !req.path.startsWith('/api/admin/events') && compression.filter(req, res) }));
 app.use(express.json({ limit: '200kb' }));
