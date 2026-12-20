@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>O Meşhur Sütlaç | Darıca</title>
+<title>O Meşhur Sütlaç Darıca | Güveç Sütlaç ve Online Sipariş</title>
 <meta name="description" content="Darıca'da %100 organik sütten, toprak güveçte fırınlanan sütlaç. Gel-al 09:00–20:30, paket servis 17:00–20:00. Kapıda nakit veya kredi kartı.">
 <meta name="theme-color" content="#0E1C44">
 <link rel="icon" type="image/png" href="img/favicon.png">
@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="tr_TR">
 <meta property="og:site_name" content="O Meşhur Sütlaç">
-<meta property="og:title" content="O Meşhur Sütlaç | Darıca">
+<meta property="og:title" content="O Meşhur Sütlaç Darıca | Güveç Sütlaç ve Online Sipariş">
 <meta property="og:description" content="%100 organik sütten, toprak güveçte fırınlanan sütlaç. Gel-al 09:00–20:30, paket servis 17:00–20:00.">
 <meta property="og:url" content="https://omeshursutlac.up.railway.app/">
 <meta property="og:image" content="https://omeshursutlac.up.railway.app/img/og.jpg">
@@ -20,8 +20,13 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/dm-serif-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/dm-serif-display-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="preload" as="image" href="img/guvec-hero.webp">
+<link rel="preload" as="image" href="/media/hero-poster-800.webp" media="(max-width:900px)">
+<link rel="preload" as="image" href="/media/hero-poster.webp" media="(min-width:901px)">
 <style>
 :root{--navy:#0E1C44;--navy2:#17295C;--deep:#081230;--gold:#C9A14A;--gold2:#E7D29B;--milk:#FBF7EE;--paper:#FFFDF8;--ink:#1A2238;--muted:#5C6378;--line:rgba(14,28,68,.12);--caramel:#6B3418;--ok:#1F7A45;--warn:#A2361F;--r:20px;--hh:76px;--wrap:1180px}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -212,13 +217,36 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
   .rating{margin-left:0;width:100%}
 }
 @media (max-width:900px) and (max-height:700px){.copy-col .copy{min-height:176px}.scene-text p{display:none}}
+/* Giriş: kaydırma efekti yok, sabit video ve yazı (tüm ekranlar) */
+.hero{height:auto}
+.stage{position:relative;top:0;height:calc(100vh - var(--hh));height:calc(100svh - var(--hh));min-height:560px}
+.scene-bg[data-i="1"],.scene-bg[data-i="2"],.scene-bg[data-i="3"],.pot,.dots,.prog,.hint{display:none!important}
+.scene-bg[data-i="0"]{opacity:1!important}
+.scene-bg video{transform:none}
+.stage-in{display:flex;flex-direction:column;justify-content:center}
+.copy-col{padding:0;height:auto;max-width:640px}
+.copy-col .copy{min-height:0!important}
+.scene-text{display:none}
+.scene-text:first-child{display:block;position:relative;opacity:1;transform:none}
+.scene-text:first-child h2{font-size:clamp(52px,5.6vw,84px);max-width:11ch}
+.scene-text:first-child p{display:block;font-size:20px;margin-top:18px;max-width:42ch;text-wrap:pretty}
+.copy-col .ctas{margin-top:30px}
+@media (max-width:900px){
+ .stage{min-height:520px}
+ .shade{background:linear-gradient(180deg,rgba(8,18,48,.25) 0%,rgba(8,18,48,.35) 40%,rgba(8,18,48,.88) 100%)}
+ .stage-in{justify-content:flex-end;padding-bottom:max(36px,6svh)}
+ .scene-text:first-child h2{font-size:42px;max-width:10ch}
+ .scene-text:first-child p{font-size:16px;margin-top:12px}
+ .copy-col .ctas{margin-top:22px}
+}
+
 </style>
 <section class="hero" id="anasayfa" aria-label="Giriş">
   <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">O Meşhur Sütlaç, Darıca: organik sütten güveç sütlaç</h1>
   <div class="stage" id="stage">
-    <div class="scene-bg on" data-i="0"><video id="heroVid" muted playsinline loop autoplay preload="auto" poster="/media/hero.jpg" aria-hidden="true"></video></div>
-    <div class="scene-bg" data-i="1"><video muted playsinline loop preload="metadata" poster="vid/inek.jpg" aria-hidden="true"><source src="vid/inek.mp4" type="video/mp4"></video></div>
-    <div class="scene-bg" data-i="2"><video muted playsinline loop preload="metadata" poster="vid/sut.jpg" aria-hidden="true"><source src="vid/sut.mp4" type="video/mp4"></video></div>
+    <div class="scene-bg on" data-i="0"><video id="heroVid" muted playsinline loop preload="none" poster="/media/hero-poster-800.webp" aria-hidden="true"></video></div>
+    <div class="scene-bg" data-i="1"><video muted playsinline loop preload="none" data-poster="vid/inek.jpg" aria-hidden="true"><source src="vid/inek.mp4" type="video/mp4"></video></div>
+    <div class="scene-bg" data-i="2"><video muted playsinline loop preload="none" data-poster="vid/sut.jpg" aria-hidden="true"><source src="vid/sut.mp4" type="video/mp4"></video></div>
     <div class="scene-bg final" data-i="3"></div>
     <div class="shade"></div>
     <div class="wrap stage-in">
@@ -238,7 +266,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
       <div class="pot" aria-hidden="true">
         <div class="glow"></div>
         <div class="steam"><i></i><i></i><i></i></div>
-        <img src="img/guvec-hero.webp" width="931" height="843" alt="">
+        <img src="img/guvec-hero.webp" width="931" height="843" alt="" loading="lazy">
       </div>
     </div>
     <div class="dots" role="group" aria-label="Sahneler">
@@ -762,7 +790,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
 .ftr{background:var(--deep);color:#B9C1D8;padding:72px 0 28px;font-size:15px}
 .f-grid{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:32px}
 .ftr img{height:84px;width:auto;margin-bottom:14px}
-.ftr h4{color:#fff;font-size:16px;margin-bottom:12px}
+.ftr h3{font-family:'Figtree',system-ui,sans-serif;font-weight:700;line-height:1.3;letter-spacing:0;color:#fff;font-size:16px;margin-bottom:12px}
 .ftr ul{list-style:none;display:grid;gap:8px}
 .ftr a{color:#B9C1D8;text-decoration:none}.ftr a:hover{color:#fff}
 .f-bot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.1);margin-top:44px;padding-top:20px;font-size:13px;color:#7F89A6}
@@ -774,9 +802,9 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
   <div class="wrap">
     <div class="f-grid">
       <div><img src="img/logo.webp" alt="Meşhur Sütlaç" loading="lazy"><p>%100 organik sütten, toprak güveçte fırınlanan sütlaç. Darıca, Kocaeli.</p></div>
-      <div><h4>Kurumsal</h4><ul><li><a href="#kurumsal">Hakkımızda</a></li><li><a href="#kurumsal" data-k-go="k-kvkk">KVKK Aydınlatma Metni</a></li><li><a href="#kurumsal" data-k-go="k-cerez">Çerez Politikası</a></li><li><a href="#kurumsal" data-k-go="k-satici">Satıcı Bilgileri</a></li><li><a href="#kurumsal" data-k-go="k-obf">Mesafeli Satış Sözleşmesi</a></li><li><a href="#kurumsal" data-k-go="k-teslimat">Teslimat, İptal ve İade</a></li></ul></div>
-      <div><h4>Sipariş</h4><ul><li><a href="#sutlac">Online Sipariş</a></li><li><a href="#sepet">Sepetim</a></li><li><a href="#takip">Sipariş Takibi</a></li><li><a href="https://wa.me/905321524137" target="_blank" rel="noopener">WhatsApp Sipariş</a></li><li><a href="/panel/">Yönetim Paneli</a></li></ul></div>
-      <div><h4>İletişim</h4><ul><li>Mağaza: Abdi İpekçi, Osman Hamdi Bey Cad. No: 18/A, Darıca/Kocaeli</li><li><a href="tel:+905321524137">0532 152 41 37</a></li><li><a href="mailto:info@menekseasya.com.tr">info@menekseasya.com.tr</a></li><li>Pzt–Cmt 09:00–20:30</li></ul></div>
+      <div><h3>Kurumsal</h3><ul><li><a href="#kurumsal">Hakkımızda</a></li><li><a href="#kurumsal" data-k-go="k-kvkk">KVKK Aydınlatma Metni</a></li><li><a href="#kurumsal" data-k-go="k-cerez">Çerez Politikası</a></li><li><a href="#kurumsal" data-k-go="k-satici">Satıcı Bilgileri</a></li><li><a href="#kurumsal" data-k-go="k-obf">Mesafeli Satış Sözleşmesi</a></li><li><a href="#kurumsal" data-k-go="k-teslimat">Teslimat, İptal ve İade</a></li></ul></div>
+      <div><h3>Sipariş</h3><ul><li><a href="#sutlac">Online Sipariş</a></li><li><a href="#sepet">Sepetim</a></li><li><a href="#takip">Sipariş Takibi</a></li><li><a href="https://wa.me/905321524137" target="_blank" rel="noopener">WhatsApp Sipariş</a></li><li><a href="/panel/">Yönetim Paneli</a></li></ul></div>
+      <div><h3>İletişim</h3><ul><li>Mağaza: Abdi İpekçi, Osman Hamdi Bey Cad. No: 18/A, Darıca/Kocaeli</li><li><a href="tel:+905321524137">0532 152 41 37</a></li><li><a href="mailto:info@menekseasya.com.tr">info@menekseasya.com.tr</a></li><li>Pzt–Cmt 09:00–20:30</li></ul></div>
     </div>
     <div class="f-legal"><b>MENEKŞE ASYA GIDA TUR İNŞ TAŞ SAN VE TİC LTD ŞTİ</b> · Merkez: İstasyon Mah. 1410. Sk. No: 20 A, 41400 Gebze/Kocaeli · MERSİS: 0615039931700001 · Uluçınar V.D. 6150399317 · Ticaret Sicil No: 26726<span id="fKep"></span></div>
     <div class="f-bot"><span>© 2026 O Meşhur Sütlaç. Tüm hakları saklıdır.</span><a href="http://www.menekseasya.com.tr/" target="_blank" rel="noopener">menekseasya.com.tr</a></div>
@@ -1071,14 +1099,18 @@ addEventListener('hashchange',route);
 
 /* ---- Kaydırmalı giriş ---- */
 /* Giriş videosu: yeşil çayırda inekler (Full HD; telefonda daha hafif 720p), olmazsa eski video */
-(()=>{const v=$('#heroVid');if(!v)return;const big=innerWidth>900;let fb=false;v.onerror=null;v.addEventListener('error',()=>{if(fb)return;fb=true;v.poster='vid/cayir.jpg';v.src='vid/cayir.mp4';v.play().catch(()=>{})},true);v.src=big?'/media/hero-1080.mp4':'/media/hero-720.mp4';})();
-const hero=$('#anasayfa'),stage=$('#stage'),layers=$$('.scene-bg',stage),texts=$$('.scene-text',stage),dots=$$('.dots button',stage),vids=$$('video',stage);
+/* Giriş videosu: önce hafif kapak görseli, video sayfa yüklendikten sonra; veri tasarrufu açıksa video hiç yüklenmez */
+(()=>{const v=$('#heroVid');if(!v)return;const big=innerWidth>900;if(big)v.poster='/media/hero-poster.webp';let fb=false;
+const pimg=new Image();pimg.onerror=()=>{v.poster='vid/cayir.jpg'};pimg.src=v.poster;
+const c=navigator.connection||{};if(c.saveData||/(^|-)2g$/.test(c.effectiveType||'')||(!big&&c.effectiveType==='3g'))return;
+const start=()=>{v.addEventListener('error',()=>{if(fb)return;fb=true;v.src='vid/cayir.mp4';v.play().catch(()=>{})},true);v.preload='auto';v.src=big?'/media/hero-1080.mp4':'/media/hero-mobil.mp4';v.play().catch(()=>{})};
+if(document.readyState==='complete')setTimeout(start,300);else addEventListener('load',()=>setTimeout(start,300),{once:true})})();
+const hero=$('#anasayfa'),stage=$('#stage'),layers=$$('.scene-bg',stage),texts=$$('.scene-text',stage),dots=$$('.dots button',stage),vids=[$('#heroVid')];
 let cur=0,heroOn=true,raf=0;const mobHero={matches:true};
 function heroTick(){raf=0;if($('#home').hidden)return;const r=hero.getBoundingClientRect();const total=hero.offsetHeight-stage.offsetHeight;const p=Math.min(1,Math.max(0,-r.top/(total||1)));stage.style.setProperty('--p',p.toFixed(4));
  const i=Math.min(3,Math.floor(p*4));if(i!==cur){cur=i;layers.forEach((l,k)=>l.classList.toggle('on',k===i));texts.forEach((t,k)=>t.classList.toggle('on',k===i));dots.forEach((d,k)=>d.classList.toggle('on',k===i))}
  playActive()}
-function playActive(){vids.forEach((v,k)=>{if(k===cur&&heroOn&&!reduce){if(v.paused){const pr=v.play();pr&&pr.catch(()=>{})}}else if(!v.paused)v.pause()});
- const nx=vids[cur+1];if(nx&&nx.preload!=='auto'&&!mobHero.matches)nx.preload='auto'}
+function playActive(){vids.forEach((v,k)=>{if(k===cur&&heroOn&&!reduce){if(v.paused&&v.currentSrc){const pr=v.play();pr&&pr.catch(()=>{})}}else if(!v.paused)v.pause()});}
 addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(heroTick)},{passive:true});
 addEventListener('resize',()=>{if(!raf)raf=requestAnimationFrame(heroTick)});
 if('IntersectionObserver'in window)new IntersectionObserver(es=>{heroOn=es[0].isIntersecting;playActive()}).observe(stage);
@@ -1095,29 +1127,6 @@ try{fetch('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'
 })();
 </script>
 <style>
-/* Giriş: kaydırma efekti yok, sabit video ve yazı (tüm ekranlar) */
-.hero{height:auto}
-.stage{position:relative;top:0;height:calc(100vh - var(--hh));height:calc(100svh - var(--hh));min-height:560px}
-.scene-bg[data-i="1"],.scene-bg[data-i="2"],.scene-bg[data-i="3"],.pot,.dots,.prog,.hint{display:none!important}
-.scene-bg[data-i="0"]{opacity:1!important}
-.scene-bg video{transform:none}
-.stage-in{display:flex;flex-direction:column;justify-content:center}
-.copy-col{padding:0;height:auto;max-width:640px}
-.copy-col .copy{min-height:0!important}
-.scene-text{display:none}
-.scene-text:first-child{display:block;position:relative;opacity:1;transform:none}
-.scene-text:first-child h2{font-size:clamp(52px,5.6vw,84px);max-width:11ch}
-.scene-text:first-child p{display:block;font-size:20px;margin-top:18px;max-width:42ch;text-wrap:pretty}
-.copy-col .ctas{margin-top:30px}
-@media (max-width:900px){
- .stage{min-height:520px}
- .shade{background:linear-gradient(180deg,rgba(8,18,48,.25) 0%,rgba(8,18,48,.35) 40%,rgba(8,18,48,.88) 100%)}
- .stage-in{justify-content:flex-end;padding-bottom:max(36px,6svh)}
- .scene-text:first-child h2{font-size:42px;max-width:10ch}
- .scene-text:first-child p{font-size:16px;margin-top:12px}
- .copy-col .ctas{margin-top:22px}
-}
-
 /* İndirim: üstü çizili fiyat */
 .prices{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .uprice{display:block;width:100%;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:2px}

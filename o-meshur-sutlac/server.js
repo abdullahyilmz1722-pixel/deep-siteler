@@ -24,6 +24,7 @@ fs.mkdirSync(MEDIA, { recursive: true });
 const HERO = {
   'hero-1080.mp4': 'https://videos.pexels.com/video-files/855340/855340-hd_1920_1080_25fps.mp4',
   'hero-720.mp4': 'https://videos.pexels.com/video-files/855340/855340-hd_1280_720_25fps.mp4',
+  'hero-540.mp4': 'https://videos.pexels.com/video-files/855340/855340-sd_960_540_25fps.mp4',
   'hero.jpg': 'https://images.pexels.com/videos/855340/free-video-855340.jpg?auto=compress&cs=tinysrgb&w=1920'
 };
 (async () => {
@@ -37,6 +38,14 @@ const HERO = {
       console.log('Medya indirildi:', name);
     } catch (e) { console.error('Medya indirilemedi:', name, e.message); }
   }
+  /* Kapak görseli hafif WebP sürümleri (sayfa daha hızlı açılır) */
+  try {
+    const src = path.join(MEDIA, 'hero.jpg');
+    if (fs.existsSync(src)) for (const [w, n] of [[1600, 'hero-poster.webp'], [800, 'hero-poster-800.webp']]) {
+      const d = path.join(MEDIA, n);
+      if (!fs.existsSync(d) || fs.statSync(d).mtimeMs < fs.statSync(src).mtimeMs) await require('sharp')(src).resize({ width: w, withoutEnlargement: true }).webp({ quality: 68 }).toFile(d);
+    }
+  } catch (e) { console.error('Kapak görseli hazırlanamadı:', e.message); }
 })();
 
 /* ---------- Veritabanı ---------- */
@@ -283,7 +292,14 @@ app.set('trust proxy', true);
 app.disable('x-powered-by');
 app.use(compression({ filter: (req, res) => !req.path.startsWith('/api/admin/events') && compression.filter(req, res) }));
 app.use(express.json({ limit: '200kb' }));
-app.use((req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); res.set('Referrer-Policy', 'strict-origin-when-cross-origin'); next(); });
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff'); res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.set('X-Frame-Options', 'SAMEORIGIN'); res.set('Content-Security-Policy', "frame-ancestors 'self'");
+  res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000');
+  if (/^\/(panel|api)(\/|$)/.test(req.path)) res.set('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
 
 const pubProduct = p => ({ id: p.id, cat: p.cat, name: p.name, unit: p.unit || '', desc: p.descr || '', price: p.price, oldPrice: p.old_price && p.price && p.old_price > p.price ? p.old_price : null, img: p.img || '', star: !!p.star, off: !!p.off, icindekiler: p.icindekiler || '', alerjen: p.alerjen || '', saklama: p.saklama || '', uretici: p.uretici || '' });
 
@@ -838,6 +854,12 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Bulunamadı.' }));
 
 /* ---------- Statik dosyalar ---------- */
 app.use('/uploads', express.static(UPLOADS, { maxAge: '30d', immutable: true }));
+/* Telefonlar için en hafif giriş videosu: varsa 540p, yoksa 720p */
+app.get('/media/hero-mobil.mp4', (req, res) => {
+  const f = ['hero-540.mp4', 'hero-720.mp4'].map(n => path.join(MEDIA, n)).find(x => fs.existsSync(x));
+  if (!f) return res.status(404).end();
+  res.sendFile(f, { maxAge: '7d' });
+});
 app.use('/media', (req, res, next) => /\.(src|tmp)$/.test(req.path) ? res.status(404).end() : next(), express.static(MEDIA, { maxAge: '7d' }));
 /* Fiş yazıcı kısayolu (Windows): uygulamayı onay penceresi açmadan yazdıran ayrı bir pencerede açar */
 app.get('/panel/fis-yazici.bat', (req, res) => {
@@ -855,6 +877,34 @@ app.get('/panel/fis-yazici.bat', (req, res) => {
 app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /panel/\nDisallow: /api/\nDisallow: /sozlesme/\n\nSitemap: https://${req.get('host')}/sitemap.xml\n`));
 app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${req.get('host')}/</loc><changefreq>weekly</changefreq></url></urlset>`));
 app.use('/panel', express.static(path.join(__dirname, 'panel'), { maxAge: 0 }));
+/* Ana sayfa: adres (alan adı değişince kendiliğinden uyar) ve arama motorları için yapısal veri sunucuda eklenir */
+const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+const jsonLd = base => {
+  const S = SZ.SELLER;
+  const prods = db.prepare('SELECT * FROM products WHERE active=1 AND price IS NOT NULL ORDER BY star DESC, sort, name').all();
+  const shop = {
+    '@type': 'FoodEstablishment', '@id': base + '/#isletme', name: 'O Meşhur Sütlaç', url: base + '/', image: base + '/img/og.jpg', logo: base + '/img/icon-180.png',
+    description: 'Darıca\'da toprak güveçte fırınlanan sütlaç, peynir, yoğurt ve tereyağı. Gel-al ve paket servis.',
+    telephone: '+905321524137', email: S.eposta, servesCuisine: 'Tatlı', priceRange: '₺',
+    address: { '@type': 'PostalAddress', streetAddress: 'Abdi İpekçi Mah., Osman Hamdi Bey Cad. No: 18/A', addressLocality: 'Darıca', addressRegion: 'Kocaeli', postalCode: '41700', addressCountry: 'TR' },
+    hasMap: 'https://maps.google.com/maps?cid=4595335647851077069',
+    openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '09:00', closes: '20:30' }],
+    parentOrganization: { '@type': 'Organization', legalName: S.unvan, taxID: S.vkn, url: 'https://' + S.web }
+  };
+  const list = { '@type': 'ItemList', name: 'Ürünler', itemListElement: prods.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: {
+    '@type': 'Product', name: p.name, ...(p.descr ? { description: p.descr } : {}), ...(p.img ? { image: base + '/' + String(p.img).replace(/^\//, '') } : {}), ...(p.code ? { sku: p.code } : {}),
+    brand: { '@type': 'Brand', name: 'O Meşhur Sütlaç' },
+    offers: { '@type': 'Offer', price: p.price.toFixed(2), priceCurrency: 'TRY', availability: 'https://schema.org/' + (p.off ? 'OutOfStock' : 'InStock'), url: base + '/#urun-' + p.id, seller: { '@id': base + '/#isletme' } } } })) };
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': [shop, { '@type': 'WebSite', name: 'O Meşhur Sütlaç', url: base + '/', inLanguage: 'tr-TR' }, list] }).replace(/</g, '\\u003c');
+};
+app.get(['/', '/index.html'], (req, res) => {
+  const host = req.get('host') || 'omeshursutlac.up.railway.app';
+  const base = (/^(localhost|127\.)/.test(host) ? 'http://' : 'https://') + host;
+  let html = INDEX_HTML.split('https://omeshursutlac.up.railway.app').join(base);
+  html = html.replace('</head>', `<script type="application/ld+json">${jsonLd(base)}</script>\n</head>`);
+  res.set('Cache-Control', 'no-cache').type('html').send(html);
+});
+app.use('/fonts', express.static(path.join(__dirname, 'public', 'fonts'), { maxAge: '365d', immutable: true }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', setHeaders: (res, p) => { if (p.endsWith('.html')) res.set('Cache-Control', 'no-cache'); } }));
 app.use((err, req, res, next) => { console.error(err); res.status(err.status || 500).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Görsel en fazla 10 MB olabilir.' : 'Beklenmeyen bir hata oluştu.' }); });
 
