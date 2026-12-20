@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const sharp = require('sharp');
+const SZ = require('./sozlesme');
 const ExcelJS = require('exceljs');
 const geoip = require('geoip-lite');
 
@@ -60,6 +61,8 @@ addCol('orders', 'email', "TEXT DEFAULT ''");
 addCol('orders', 'corp', 'INTEGER DEFAULT 0'); addCol('orders', 'corp_title', "TEXT DEFAULT ''"); addCol('orders', 'corp_addr', "TEXT DEFAULT ''");
 addCol('orders', 'tax_office', "TEXT DEFAULT ''"); addCol('orders', 'tax_no', "TEXT DEFAULT ''");
 addCol('products', 'bh_code', "TEXT DEFAULT ''");
+addCol('orders', 'contract', "TEXT DEFAULT ''"); addCol('orders', 'contract_at', 'INTEGER');
+addCol('products', 'icindekiler', "TEXT DEFAULT ''"); addCol('products', 'alerjen', "TEXT DEFAULT ''"); addCol('products', 'saklama', "TEXT DEFAULT ''"); addCol('products', 'uretici', "TEXT DEFAULT ''");
 addCol('orders', 'bh_status', "TEXT DEFAULT ''"); addCol('orders', 'bh_guid', "TEXT DEFAULT ''"); addCol('orders', 'bh_url', "TEXT DEFAULT ''");
 addCol('orders', 'bh_err', "TEXT DEFAULT ''"); addCol('orders', 'bh_tries', 'INTEGER DEFAULT 0'); addCol('orders', 'bh_at', 'INTEGER');
 const getSet = (k, d) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r ? JSON.parse(r.v) : d; };
@@ -275,7 +278,7 @@ app.use(compression({ filter: (req, res) => !req.path.startsWith('/api/admin/eve
 app.use(express.json({ limit: '200kb' }));
 app.use((req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); res.set('Referrer-Policy', 'strict-origin-when-cross-origin'); next(); });
 
-const pubProduct = p => ({ id: p.id, cat: p.cat, name: p.name, unit: p.unit || '', desc: p.descr || '', price: p.price, oldPrice: p.old_price && p.price && p.old_price > p.price ? p.old_price : null, img: p.img || '', star: !!p.star, off: !!p.off });
+const pubProduct = p => ({ id: p.id, cat: p.cat, name: p.name, unit: p.unit || '', desc: p.descr || '', price: p.price, oldPrice: p.old_price && p.price && p.old_price > p.price ? p.old_price : null, img: p.img || '', star: !!p.star, off: !!p.off, icindekiler: p.icindekiler || '', alerjen: p.alerjen || '', saklama: p.saklama || '', uretici: p.uretici || '' });
 
 app.get('/api/products', (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -286,6 +289,29 @@ app.get('/api/settings', (req, res) => {
   res.json({ paketKapali: getSet('paketKapali', { day: '' }).day === trNow().date });
 });
 
+/* Sipariş öncesi yasal metinler: sepet ve formdaki bilgilerle doldurulmuş hâli */
+function contractData(b) {
+  const type = b.type === 'Gel-al' ? 'Gel-al' : 'Paket', items = [];
+  for (const it of (Array.isArray(b.items) ? b.items.slice(0, 40) : [])) {
+    const p = db.prepare('SELECT * FROM products WHERE id=? AND active=1').get(String(it.id)); const q = Math.floor(+it.q);
+    if (p && q >= 1 && q <= 50) items.push({ name: p.name, unit: p.unit || '', q, price: p.price });
+  }
+  const corp = b.corp === true || b.corp === '1';
+  return { type, name: clean(b.name, 80), tel: clean(b.tel, 20), email: clean(b.email, 120), mah: clean(b.mah, 80), adr: clean(b.adr, 300), day: /^\d{4}-\d{2}-\d{2}$/.test(String(b.day)) ? String(b.day) : trNow().date, slot: clean(b.slot, 20) || '-', pay: b.pay === 'Kredi kartı' ? 'Kredi kartı' : 'Nakit',
+    corp, corpTitle: corp ? clean(b.corpTitle, 150) : '', taxOffice: corp ? clean(b.taxOffice, 80) : '', taxNo: corp ? clean(b.taxNo, 20) : '', corpAddr: corp ? clean(b.corpAddr, 300) : '',
+    items, total: items.length && items.every(i => i.price) ? items.reduce((s, i) => s + i.price * i.q, 0) : null };
+}
+app.post('/api/contract/preview', (req, res) => {
+  if (limited('c' + req.ip, 60, 600e3)) return res.status(429).json({ error: 'Çok fazla deneme.' });
+  const d = contractData(req.body || {});
+  res.json({ obf: SZ.onBilgilendirme(d), mss: SZ.mesafeliSozlesme(d) });
+});
+app.get('/api/seller', (req, res) => res.json(SZ.SELLER));
+app.get('/sozlesme/:no', (req, res) => {
+  const o = db.prepare('SELECT * FROM orders WHERE no=?').get(clean(req.params.no, 20).toUpperCase());
+  if (!o || !o.contract || o.tel.slice(-4) !== clean(req.query.t, 4)) return res.status(404).send('Sözleşme bulunamadı. Sipariş numarasını ve telefonunuzun son 4 hanesini kontrol edin.');
+  res.set('Cache-Control', 'no-store'); res.set('X-Robots-Tag', 'noindex'); res.type('html').send(o.contract);
+});
 app.post('/api/orders', (req, res) => {
   if (limited('o' + req.ip, 8, 600e3)) return res.status(429).json({ error: 'Çok fazla deneme yapıldı. Lütfen birkaç dakika sonra tekrar deneyin.' });
   const b = req.body || {};
@@ -307,6 +333,7 @@ app.post('/api/orders', (req, res) => {
     if (corpAddr.length < 8) return res.status(400).json({ error: 'Kurumsal fatura için fatura adresini yazın.' });
   }
   if (!slotOk(type, String(b.day), String(b.slot))) return res.status(400).json({ error: 'Seçtiğiniz gün veya saat artık uygun değil. Lütfen başka bir saat seçin.' });
+  if (b.contract !== true) return res.status(400).json({ error: 'Devam etmek için Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi onay kutusunu işaretleyin.' });
   const list = Array.isArray(b.items) ? b.items.slice(0, 40) : [];
   const items = [];
   for (const it of list) {
@@ -322,8 +349,11 @@ app.post('/api/orders', (req, res) => {
   const no = db.transaction(() => {
     const c = db.prepare('SELECT COUNT(*) c FROM orders WHERE no LIKE ?').get(`MS-${ymd}-%`).c;
     const no = `MS-${ymd}-${String(c + 1).padStart(3, '0')}`;
-    db.prepare('INSERT INTO orders(no,created,type,day,slot,pay,name,tel,mah,adr,note,items,total,status,city,bh_status,email,corp,corp_title,corp_addr,tax_office,tax_no) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?)')
-      .run(no, Date.now(), type, String(b.day), String(b.slot), pay, name, '0' + tel, mah, adr, clean(b.note, 200), JSON.stringify(items), total, g.region || g.city, bhAuto() ? 'bekliyor' : '', email, corp, corpTitle, corpAddr, taxOffice, taxNo);
+    const now = Date.now();
+    const contract = SZ.fullDoc({ type, name, tel: '0' + tel, email, mah, adr, day: String(b.day), slot: String(b.slot), pay, corp: !!corp, corpTitle, taxOffice, taxNo, corpAddr, items: items.map(i => ({ name: i.name, unit: (db.prepare('SELECT unit FROM products WHERE id=?').get(i.id) || {}).unit || '', q: i.q, price: i.price })), total },
+      `Sipariş ${no}: Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi`, `Alıcı tarafından ${trDateTime(now)} tarihinde elektronik ortamda onaylanmıştır.`);
+    db.prepare('INSERT INTO orders(no,created,type,day,slot,pay,name,tel,mah,adr,note,items,total,status,city,bh_status,email,corp,corp_title,corp_addr,tax_office,tax_no,contract,contract_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?)')
+      .run(no, now, type, String(b.day), String(b.slot), pay, name, '0' + tel, mah, adr, clean(b.note, 200), JSON.stringify(items), total, g.region || g.city, bhAuto() ? 'bekliyor' : '', email, corp, corpTitle, corpAddr, taxOffice, taxNo, contract, now);
     return no;
   })();
   broadcast('order', { no, type, name, total, created: Date.now() });
@@ -429,7 +459,7 @@ app.get('/api/admin/stats', (req, res) => {
 });
 
 /* ---------- Yönetim: siparişler ---------- */
-const rowOrder = o => ({ ...o, items: JSON.parse(o.items || '[]'), statusName: statusName(o) });
+const rowOrder = ({ contract, ...o }) => ({ ...o, hasContract: !!contract, items: JSON.parse(o.items || '[]'), statusName: statusName(o) });
 function findOrders(qs) {
   const w = [], a = [];
   if (qs.type === 'Paket' || qs.type === 'Gel-al') { w.push('type=?'); a.push(qs.type); }
@@ -449,6 +479,11 @@ app.post('/api/admin/orders/:no/yazdir', (req, res) => {
   const msg = `event: print\ndata: ${JSON.stringify({ no: req.params.no })}\n\n`;
   for (const r of printers) { try { r.write(msg); } catch (e) { printers.delete(r); } }
   res.json({ ok: true, printers: printers.size });
+});
+app.get('/api/admin/orders/:no/sozlesme', (req, res) => {
+  const o = db.prepare('SELECT contract FROM orders WHERE no=?').get(req.params.no);
+  if (!o || !o.contract) return res.status(404).json({ error: 'Bu sipariş için kayıtlı sözleşme yok (sözleşme onayı eklenmeden önce verilmiş).' });
+  res.type('html').send(o.contract);
 });
 app.get('/api/admin/orders/:no', (req, res, next) => { if (!/^MS-/.test(req.params.no)) return next(); const o = db.prepare('SELECT * FROM orders WHERE no=?').get(req.params.no); o ? res.json(rowOrder(o)) : res.status(404).json({ error: 'Sipariş bulunamadı.' }); });
 app.patch('/api/admin/orders/:no', (req, res) => {
@@ -541,7 +576,8 @@ function productFields(b) {
   let kdv; if (b.kdv !== undefined && b.kdv !== '') { kdv = Math.round(+String(b.kdv).replace(',', '.') * 100) / 100; if (!(kdv >= 0 && kdv <= 100)) throw new Error('KDV oranını 0 ile 100 arasında yazın.'); }
   const code = b.code === undefined ? undefined : clean(b.code, 40);
   const bh = b.bhId === undefined ? undefined : { id: clean(b.bhId, 64), name: clean(b.bhName, 200), barcode: clean(b.bhBarcode, 64), code: clean(b.bhCode, 40) };
-  return { cat, name, unit: clean(b.unit, 60), descr: clean(b.desc, 300), price, old_price: old, star: b.star === '1' || b.star === true ? 1 : 0, off: b.off === '1' || b.off === true ? 1 : 0, sort: Math.floor(+b.sort || 0), kdv, bh, code };
+  const food = b.icindekiler === undefined ? undefined : { icindekiler: clean(b.icindekiler, 1000), alerjen: clean(b.alerjen, 300), saklama: clean(b.saklama, 200), uretici: clean(b.uretici, 300) };
+  return { food, cat, name, unit: clean(b.unit, 60), descr: clean(b.desc, 300), price, old_price: old, star: b.star === '1' || b.star === true ? 1 : 0, off: b.off === '1' || b.off === true ? 1 : 0, sort: Math.floor(+b.sort || 0), kdv, bh, code };
 }
 const adminProduct = p => ({ ...pubProduct(p), sort: p.sort, updated: p.updated, kdv: p.kdv ?? 1, code: p.code || '', bhCode: p.bh_code || '', bhId: p.bh_id || '', bhName: p.bh_name || '', bhBarcode: p.bh_barcode || '' });
 app.get('/api/admin/products', (req, res) => res.json(db.prepare('SELECT * FROM products WHERE active=1 ORDER BY star DESC, sort, name').all().map(adminProduct)));
@@ -551,6 +587,7 @@ app.post('/api/admin/products', upload.single('image'), async (req, res) => {
     let id = slug(f.name); if (db.prepare('SELECT 1 FROM products WHERE id=?').get(id)) id += '-' + Date.now().toString(36).slice(-4);
     const img = await saveImage(req.file, id);
     db.prepare('INSERT INTO products(id,cat,name,unit,descr,price,old_price,img,star,off,sort,updated,kdv,bh_id,bh_name,bh_barcode,code,bh_code) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, f.cat, f.name, f.unit, f.descr, f.price, f.old_price, img || '', f.star, f.off, f.sort || 999, Date.now(), f.kdv ?? getSet('kdv_default', 1), f.bh ? f.bh.id : '', f.bh ? f.bh.name : '', f.bh ? f.bh.barcode : '', f.code || (f.bh ? f.bh.code : '') || '', f.bh ? f.bh.code : '');
+    if (f.food) db.prepare('UPDATE products SET icindekiler=?, alerjen=?, saklama=?, uretici=? WHERE id=?').run(f.food.icindekiler, f.food.alerjen, f.food.saklama, f.food.uretici, id);
     res.json(adminProduct(db.prepare('SELECT * FROM products WHERE id=?').get(id)));
   } catch (e) { res.status(400).json({ error: e.message || 'Ürün kaydedilemedi.' }); }
 });
@@ -561,6 +598,7 @@ app.put('/api/admin/products/:id', upload.single('image'), async (req, res) => {
     const f = productFields(req.body || {});
     const img = (await saveImage(req.file, p.id)) || p.img;
     db.prepare('UPDATE products SET cat=?,name=?,unit=?,descr=?,price=?,old_price=?,img=?,star=?,off=?,sort=?,updated=?,kdv=?,bh_id=?,bh_name=?,bh_barcode=?,code=?,bh_code=? WHERE id=?').run(f.cat, f.name, f.unit, f.descr, f.price, f.old_price, img, f.star, f.off, f.sort, Date.now(), f.kdv ?? p.kdv ?? 1, f.bh ? f.bh.id : p.bh_id, f.bh ? f.bh.name : p.bh_name, f.bh ? f.bh.barcode : p.bh_barcode, f.code ?? p.code ?? '', f.bh ? f.bh.code : p.bh_code || '', p.id);
+    if (f.food) db.prepare('UPDATE products SET icindekiler=?, alerjen=?, saklama=?, uretici=? WHERE id=?').run(f.food.icindekiler, f.food.alerjen, f.food.saklama, f.food.uretici, p.id);
     res.json(adminProduct(db.prepare('SELECT * FROM products WHERE id=?').get(p.id)));
   } catch (e) { res.status(400).json({ error: e.message || 'Ürün kaydedilemedi.' }); }
 });

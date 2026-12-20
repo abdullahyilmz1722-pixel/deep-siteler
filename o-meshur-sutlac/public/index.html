@@ -19,9 +19,8 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="preload" as="image" href="img/guvec-hero.webp">
 <style>
 :root{--navy:#0E1C44;--navy2:#17295C;--deep:#081230;--gold:#C9A14A;--gold2:#E7D29B;--milk:#FBF7EE;--paper:#FFFDF8;--ink:#1A2238;--muted:#5C6378;--line:rgba(14,28,68,.12);--caramel:#6B3418;--ok:#1F7A45;--warn:#A2361F;--r:20px;--hh:76px;--wrap:1180px}
@@ -611,19 +610,36 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
       <p>O Meşhur Sütlaç, Darıca'da süt ürünleri satan bir mahalle mağazasıdır. En çok bilinen ürünümüz, toprak güveçte fırınlanan sütlacımız.</p>
       <p>Sütlacımızı %100 organik sütten, çiğ süt ve manda yoğurduyla, geleneksel yöntemlerle hazırlıyoruz. Koruyucu ve katkı maddesi kullanmıyoruz. Her ambalajda aynı kaliteyi ve özeni korumak en büyük önceliğimiz.</p>
       <p>Mağazamızda sütlacın yanında Menekşe peynirleri, tereyağı ve yoğurt da bulabilirsiniz. Perakende ve toptan satış yapıyoruz.</p>
-      <h2 id="k-kvkk">KVKK Aydınlatma Metni</h2>
-      <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu O Meşhur Sütlaç'tır (Abdi İpekçi, Osman Hamdi Bey Cad. No: 18/A, 41700 Darıca/Kocaeli).</p>
+      <h2 id="k-satici">Satıcı Bilgileri</h2>
+      <div id="kSeller" class="legal"></div>
+      <h2 id="k-teslimat">Teslimat, İptal ve İade</h2>
       <ul>
-        <li><b>İşlenen veriler:</b> ad soyad, telefon, teslimat adresi, sipariş içeriği ve e-bülten için e-posta adresi.</li>
-        <li><b>Amaç:</b> siparişinizi hazırlamak ve teslim etmek, sizinle sipariş hakkında iletişim kurmak, abone olduysanız duyuru göndermek.</li>
-        <li><b>Hukuki sebep:</b> sözleşmenin kurulması ve ifası, meşru menfaat ve e-bülten için açık rızanız.</li>
-        <li><b>Aktarım:</b> verileriniz yasal zorunluluklar dışında üçüncü kişilerle paylaşılmaz.</li>
-        <li><b>Haklarınız:</b> KVKK'nın 11. maddesindeki haklarınızı kullanmak için mağazamıza yazılı olarak ya da 0532 152 41 37 numarasından bize ulaşabilirsiniz.</li>
+        <li><b>Paket servis:</b> Pazartesi–Cumartesi 17:00–20:00 arası, seçtiğiniz saat aralığında kendi dağıtımımızla adresinize getiririz. Siparişe ayrıca teslimat ücreti eklenmez.</li>
+        <li><b>Gel-al:</b> Pazartesi–Cumartesi 09:00–20:30 arası Darıca'daki mağazamızdan teslim alabilirsiniz.</li>
+        <li><b>Ödeme:</b> teslimatta nakit veya kartla yapılır. Sitede kart bilgisi alınmaz.</li>
+        <li><b>İptal:</b> ürünler teslim edilene kadar 0532 152 41 37'yi arayarak siparişinizi ücretsiz iptal edebilirsiniz.</li>
+        <li><b>Cayma hakkı:</b> ürünlerimiz çabuk bozulabilen gıdalar olduğundan Mesafeli Sözleşmeler Yönetmeliği'nin 15/1-c maddesi uyarınca cayma hakkı yoktur. Bozuk, ayıplı veya eksik teslim edilen ürünlerde yasal haklarınız saklıdır; bize hemen bildirmeniz yeterli.</li>
       </ul>
+      <h2 id="k-obf">Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi</h2>
+      <p>Aşağıdaki metinler sipariş sırasında sizin bilgilerinizle ve sepetinizle doldurulur ve siparişi onaylamadan önce size gösterilir. Onayladığınız metne sipariş numaranız ve telefonunuzun son 4 hanesiyle her zaman ulaşabilirsiniz.</p>
+      <div id="kContract" class="legal"></div>
+      <h2 id="k-kvkk">KVKK Aydınlatma Metni</h2>
+      <div id="kvkkBody">
+      <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu <b>MENEKŞE ASYA GIDA TUR İNŞ TAŞ SAN VE TİC LTD ŞTİ</b>'dir (O Meşhur Sütlaç). Merkez adresi: İstasyon Mah. 1410. Sk. No: 20 A, 41400 Gebze/Kocaeli. MERSİS no: 0615039931700001.</p>
+      <ul>
+        <li><b>İşlenen veriler:</b> ad soyad; telefon, e-posta ve teslimat adresi; sipariş içeriği, tarihi, tutarı, ödeme şekli ve sipariş notu; kurumsal fatura isterseniz firma unvanı, vergi dairesi, vergi veya TC kimlik numarası ve fatura adresi; onayladığınız ön bilgilendirme formu ve sözleşme.</li>
+        <li><b>Amaçlar:</b> siparişinizi almak, hazırlamak ve teslim etmek; sipariş hakkında sizinle iletişim kurmak; faturalandırma, muhasebe ve vergi yükümlülüklerini yerine getirmek; mesafeli satış sözleşmesini kurmak ve saklamak; talep ve şikâyetlerinizi yanıtlamak.</li>
+        <li><b>Hukuki sebepler:</b> KVKK 5/2-c (sözleşmenin kurulması ve ifası), 5/2-ç (vergi, ticaret ve tüketici mevzuatından doğan hukuki yükümlülükler) ve 5/2-f (meşru menfaat).</li>
+        <li><b>Aktarım:</b> fatura kesebilmek için sipariş ve fatura bilgileriniz ön muhasebe programımıza (BizimHesap) aktarılır. Yasal zorunluluk hâlinde yetkili kamu kurum ve kuruluşlarıyla paylaşılır. Sitenin barındırıldığı sunucu hizmeti şu an yurt dışında bulunan bir hizmet sağlayıcıdan alınmaktadır.</li>
+        <li><b>Saklama süresi:</b> sipariş ve sözleşme kayıtları 6563 sayılı Kanun uyarınca 10 yıl, muhasebe kayıtları vergi mevzuatındaki süreler boyunca saklanır; süre sonunda silinir veya anonim hâle getirilir.</li>
+        <li><b>Toplama yöntemi:</b> sitedeki sipariş formu aracılığıyla, elektronik ortamda.</li>
+        <li><b>Haklarınız:</b> KVKK'nın 11. maddesindeki haklarınızı kullanmak için info@menekseasya.com.tr adresine e-posta gönderebilir ya da yukarıdaki merkez adresimize yazılı olarak başvurabilirsiniz.</li>
+      </ul>
+      </div>
       <h2 id="k-cerez">Çerez Politikası</h2>
       <p>Sitemiz reklam veya takip çerezi kullanmaz. Sepetinizdeki ürünleri hatırlamak için yalnızca tarayıcınızın yerel depolama alanını kullanır. Site ziyaretlerini, kişiyi tanımlamadan ve IP adresini saklamadan, yalnızca il ve cihaz türü düzeyinde istatistik olarak tutarız. Bu bilgileri tarayıcı ayarlarınızdan dilediğiniz zaman silebilirsiniz.</p>
     </div>
-    <aside aria-label="Bölümler"><button type="button" data-k="k-hakkimizda">Hakkımızda</button><button type="button" data-k="k-kvkk">KVKK Aydınlatma Metni</button><button type="button" data-k="k-cerez">Çerez Politikası</button></aside>
+    <aside aria-label="Bölümler"><button type="button" data-k="k-hakkimizda">Hakkımızda</button><button type="button" data-k="k-satici">Satıcı Bilgileri</button><button type="button" data-k="k-teslimat">Teslimat, İptal ve İade</button><button type="button" data-k="k-obf">Ön Bilgilendirme ve Sözleşme</button><button type="button" data-k="k-kvkk">KVKK Aydınlatma Metni</button><button type="button" data-k="k-cerez">Çerez Politikası</button></aside>
   </div>
 </section>
 
@@ -766,10 +782,11 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
   <div class="wrap">
     <div class="f-grid">
       <div><img src="img/logo.webp" alt="Meşhur Sütlaç" loading="lazy"><p>%100 organik sütten, toprak güveçte fırınlanan sütlaç. Darıca, Kocaeli.</p></div>
-      <div><h4>Kurumsal</h4><ul><li><a href="#kurumsal">Hakkımızda</a></li><li><a href="#kurumsal" data-k-go="k-kvkk">KVKK Aydınlatma Metni</a></li><li><a href="#kurumsal" data-k-go="k-cerez">Çerez Politikası</a></li><li><a href="#galeri">Galeri</a></li></ul></div>
+      <div><h4>Kurumsal</h4><ul><li><a href="#kurumsal">Hakkımızda</a></li><li><a href="#kurumsal" data-k-go="k-kvkk">KVKK Aydınlatma Metni</a></li><li><a href="#kurumsal" data-k-go="k-cerez">Çerez Politikası</a></li><li><a href="#kurumsal" data-k-go="k-satici">Satıcı Bilgileri</a></li><li><a href="#kurumsal" data-k-go="k-obf">Mesafeli Satış Sözleşmesi</a></li><li><a href="#kurumsal" data-k-go="k-teslimat">Teslimat, İptal ve İade</a></li></ul></div>
       <div><h4>Sipariş</h4><ul><li><a href="#sutlac">Online Sipariş</a></li><li><a href="#sepet">Sepetim</a></li><li><a href="#takip">Sipariş Takibi</a></li><li><a href="https://wa.me/905321524137" target="_blank" rel="noopener">WhatsApp Sipariş</a></li><li><a href="/panel/">Yönetim Paneli</a></li></ul></div>
-      <div><h4>İletişim</h4><ul><li>Abdi İpekçi, Osman Hamdi Bey Cad. No: 18/A, Darıca/Kocaeli</li><li><a href="tel:+905321524137">0532 152 41 37</a></li><li>Pzt–Cmt 09:00–20:30</li><li>Ödeme: kapıda nakit veya kart</li></ul></div>
+      <div><h4>İletişim</h4><ul><li>Mağaza: Abdi İpekçi, Osman Hamdi Bey Cad. No: 18/A, Darıca/Kocaeli</li><li><a href="tel:+905321524137">0532 152 41 37</a></li><li><a href="mailto:info@menekseasya.com.tr">info@menekseasya.com.tr</a></li><li>Pzt–Cmt 09:00–20:30</li></ul></div>
     </div>
+    <div class="f-legal"><b>MENEKŞE ASYA GIDA TUR İNŞ TAŞ SAN VE TİC LTD ŞTİ</b> · Merkez: İstasyon Mah. 1410. Sk. No: 20 A, 41400 Gebze/Kocaeli · MERSİS: 0615039931700001 · Uluçınar V.D. 6150399317 · Ticaret Sicil No: 26726</div>
     <div class="f-bot"><span>© 2026 O Meşhur Sütlaç. Tüm hakları saklıdır.</span><a href="http://www.menekseasya.com.tr/" target="_blank" rel="noopener">menekseasya.com.tr</a></div>
   </div>
 </footer>
@@ -891,7 +908,7 @@ let tt;function toast(m){const t=$('#toast');$('span',t).textContent=m;t.classLi
 /* ---- Vitrin ---- */
 const stepper=id=>`<div class="step"><button type="button" data-pd="${id}" aria-label="Azalt">${ico('minus')}</button><output data-qv="${id}">1</output><button type="button" data-pu="${id}" aria-label="Artır">${ico('plus')}</button></div>`;
 function renderStars(){
- $('#starList').innerHTML=P().filter(p=>p.star).map(p=>`<article class="star"><a class="ph" href="#urun-${p.id}" style="--pos:${p.pos||'50% 50%'}"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy">${discBadge(p)}</a><div class="in"><span class="tag">${p.unit}</span><h3>${p.name}</h3><p>${p.desc}</p>${p.price?`<div class="prices">${priceHTML(p)}</div>`:''}<div class="buy">${p.off?`<span class="tag" style="color:var(--warn)">Bugün tükendi</span>`:`${stepper(p.id)}<button class="btn" type="button" data-add="${p.id}">${ico('bag')}Sepete Ekle</button>`}</div></div></article>`).join('');
+ $('#starList').innerHTML=P().filter(p=>p.star).map(p=>`<article class="star"><a class="ph" href="#urun-${p.id}" style="--pos:${p.pos||'50% 50%'}"><img src="${p.img}" alt="${esc(p.name)}" loading="lazy">${discBadge(p)}</a><div class="in"><span class="tag">${p.unit}</span><h3>${p.name}</h3><p>${p.desc}</p>${p.price?`<div class="prices">${priceHTML(p)}</div>`:''}<div class="buy">${p.off?`<span class="tag" style="color:var(--warn)">Tükendi</span>`:`${stepper(p.id)}<button class="btn" type="button" data-add="${p.id}">${ico('bag')}Sepete Ekle</button>`}</div></div></article>`).join('');
 }
 let cat='Tümü';
 function renderOthers(){
@@ -900,8 +917,9 @@ function renderOthers(){
  $('#otherGrid').innerHTML=P().filter(p=>!p.star&&(cat==='Tümü'||p.cat===cat)).map(p=>`<article class="mini"><a class="ph ${p.img?'':'dark'}" href="#urun-${p.id}" aria-label="${esc(p.name)}">${thumb(p)}${discBadge(p)}</a><div class="in"><h3><a href="#urun-${p.id}">${p.name}</a></h3><p>${p.desc}</p><div class="row">${p.price?`<div class="prices">${priceHTML(p)}</div>`:''}${p.off?`<small style="color:var(--warn);font-weight:700;margin-left:auto">Tükendi</small>`:`<button type="button" class="addmini" data-add="${p.id}">${ico('plus')}Ekle</button>`}</div></div></article>`).join('');
 }
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){cat=b.dataset.cat;renderOthers()}});
+function foodInfo(p){const r=[['İçindekiler',p.icindekiler],['Alerjen uyarısı',p.alerjen],['Net miktar',p.unit],['Saklama koşulları',p.saklama],['Üretici',p.uretici]].filter(x=>x[1]);return r.length>1?`<dl class="food">${r.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`:''}
 function renderDetail(id){const p=byId(id);if(!p){location.hash='#urunler';return}
- $('#pd').innerHTML=`<div class="ph ${p.img?'':'dark'}">${p.img?`<img src="${p.img}" alt="${esc(p.name)}">`:ico(p.icon||'cheese')}</div><div><span class="tag">${p.cat}</span><h1>${p.name}</h1><p>${p.desc}</p>${p.price?`<div class="prices" style="margin-top:14px">${priceHTML(p)}</div>`:''}<div class="buy">${p.off?`<span class="tag" style="color:var(--warn)">Bugün tükendi</span>`:`${stepper(p.id)}<button class="btn gold" type="button" data-add="${p.id}">${ico('bag')}Sepete Ekle</button>`}</div></div>`;
+ $('#pd').innerHTML=`<div class="ph ${p.img?'':'dark'}">${p.img?`<img src="${p.img}" alt="${esc(p.name)}">`:ico(p.icon||'cheese')}</div><div><span class="tag">${p.cat}</span><h1>${p.name}</h1><p>${p.desc}</p>${p.price?`<div class="prices" style="margin-top:14px">${priceHTML(p)}</div>`:''}${foodInfo(p)}<div class="buy">${p.off?`<span class="tag" style="color:var(--warn)">Tükendi</span>`:`${stepper(p.id)}<button class="btn gold" type="button" data-add="${p.id}">${ico('bag')}Sepete Ekle</button>`}</div></div>`;
  $('#view-urun .back').href=p.star?'#sutlac':'#urunler'}
 
 /* ---- Saat ve kurallar (İstanbul saati) ---- */
@@ -937,7 +955,7 @@ function renderCheckout(){
  if(!sl.some(s=>s.ok)){const alt=ds.find(d=>slotsFor(co.type,d).some(s=>s.ok));if(alt&&alt!==co.day){co.day=alt;sl=slotsFor(co.type,co.day)}}
  if(!sl.find(s=>s.l===co.slot&&s.ok))co.slot=(sl.find(s=>s.ok)||{}).l||null;
  const v=id=>{const e=$('#'+id);return e?e.value:''};
- const keep={ad:v('fAd'),tel:v('fTel'),mail:v('fMail'),mah:v('fMah'),adr:v('fAdr'),not:v('fNot'),kvkk:$('#fKvkk')?$('#fKvkk').checked:false,ct:v('fCt'),vd:v('fVd'),vn:v('fVn'),fa:v('fFa')};
+ const keep={ad:v('fAd'),tel:v('fTel'),mail:v('fMail'),mah:v('fMah'),adr:v('fAdr'),not:v('fNot'),kvkk:$('#fKvkk')?$('#fKvkk').checked:false,soz:$('#fSoz')?$('#fSoz').checked:false,ct:v('fCt'),vd:v('fVd'),vn:v('fVn'),fa:v('fFa')};
  const paketOff=set.paketKapali&&co.day===n.date;
  w.innerHTML=`<div class="co"><form id="coForm" novalidate>
   <h1>Siparişi tamamla</h1><p class="lead">Ödeme teslimatta. Online ödeme ve kart bilgisi yok.</p>
@@ -970,14 +988,16 @@ function renderCheckout(){
    <label class="opt"><input type="radio" name="pay" value="Nakit" ${co.pay==='Nakit'?'checked':''}>${ico('cash')}<span><b>${co.type==='Paket'?'Kapıda nakit':'Mağazada nakit'}</b></span></label>
    <label class="opt"><input type="radio" name="pay" value="Kredi kartı" ${co.pay==='Kredi kartı'?'checked':''}>${ico('cash')}<span><b>${co.type==='Paket'?'Kapıda kredi kartı':'Mağazada kredi kartı'}</b></span></label>
   </div>
-  <label class="chk"><input type="checkbox" id="fKvkk" ${keep.kvkk?'checked':''}><span><a href="#kurumsal" data-k-go="k-kvkk">KVKK Aydınlatma Metni</a>'ni okudum, bilgilerimin sipariş için kullanılmasını kabul ediyorum.</span></label>
+  <label class="chk"><input type="checkbox" id="fSoz" ${keep.soz?'checked':''}><span><button type="button" class="lnk" data-legal="obf">Ön Bilgilendirme Formu</button>'nu ve <button type="button" class="lnk" data-legal="mss">Mesafeli Satış Sözleşmesi</button>'ni okudum, onaylıyorum.</span></label>
+  <label class="chk"><input type="checkbox" id="fKvkk" ${keep.kvkk?'checked':''}><span><button type="button" class="lnk" data-legal="kvkk">KVKK Aydınlatma Metni</button>'ni okudum.</span></label>
   <p class="err" id="coErr" role="alert"></p>
   </fieldset>
  </form>
  <aside class="sum"><h2>Siparişiniz</h2><ul>${it.map(({p,q})=>`<li>${p.img?`<img src="${p.img}" alt="">`:`<span class="ci"><span class="ph" style="width:52px;height:52px">${ico(p.icon||'cheese')}</span></span>`}<span>${esc(p.name)}</span><div class="step" style="height:38px"><button type="button" data-dec="${p.id}" aria-label="Azalt" style="width:32px;color:#fff">${ico('minus')}</button><output>${q}</output><button type="button" data-inc="${p.id}" aria-label="Artır" style="width:32px;color:#fff">${ico('plus')}</button></div></li>`).join('')}</ul>
   ${priced?`<div class="tot"><span>Toplam</span><span>${tl(sum)}</span></div>`:`<p class="note">Tutar, siparişiniz onaylanırken telefonla bildirilir.</p>`}
   <p class="note">${co.type==='Paket'?`Teslimat: ${fmtDay(co.day,n.date)}, ${co.slot||'saat seçin'}`:`Teslim alma: ${fmtDay(co.day,n.date)}, ${co.slot||'saat seçin'}`}</p>
-  <button class="btn gold" type="submit" form="coForm">Siparişi Gönder</button></aside></div>`;
+  <p class="note obl">Siparişi onayladığınızda <b>ödeme yükümlülüğü doğar</b>. Ödemeyi teslimatta yaparsınız.</p>
+  <button class="btn gold" type="submit" form="coForm">Siparişi Onayla</button></aside></div>`;
  $$('.sum .step',w).forEach(s=>{s.style.background='transparent';s.style.borderColor='rgba(255,255,255,.3)'});
 }
 $('#coWrap').addEventListener('change',e=>{if(e.target.id==='fCorp'){co.corp=e.target.checked;renderCheckout();if(co.corp)setTimeout(()=>{const f=$('#fCt');if(f)f.focus({preventScroll:true})},0)}if(e.target.name==='type'){co.type=e.target.value;co.slot=null;renderCheckout()}if(e.target.name==='pay'){co.pay=e.target.value}});
@@ -997,15 +1017,16 @@ $('#coWrap').addEventListener('submit',e=>{e.preventDefault();
  if(corp&&fa.length<8)return fail('Kurumsal fatura için fatura adresini yazın.','fFa');
  if(!co.slot)return fail('Lütfen bir saat seçin.');
  const sl=slotsFor(co.type,co.day).find(s=>s.l===co.slot);if(!sl||!sl.ok){renderCheckout();return}
- if(!$('#fKvkk').checked)return fail('Devam etmek için KVKK onay kutusunu işaretleyin.','fKvkk');
+ if(!$('#fSoz').checked)return fail('Devam etmek için Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi onay kutusunu işaretleyin.','fSoz');
+ if(!$('#fKvkk').checked)return fail('Devam etmek için KVKK Aydınlatma Metni kutusunu işaretleyin.','fKvkk');
  const {it}=totals();const btn=$('.sum .btn');btn.disabled=true;btn.textContent='Gönderiliyor…';const n=now();
- const body={type:co.type,day:co.day,slot:co.slot,pay:co.pay,name:ad,tel:'0'+tel,email:mail,mah,adr,corp,corpTitle:ct,taxOffice:vd,taxNo:vn,corpAddr:fa,note:$('#fNot').value.trim(),items:it.map(x=>({id:x.p.id,q:x.q}))};
+ const body={type:co.type,day:co.day,slot:co.slot,pay:co.pay,name:ad,tel:'0'+tel,email:mail,mah,adr,corp,corpTitle:ct,taxOffice:vd,taxNo:vn,corpAddr:fa,contract:true,note:$('#fNot').value.trim(),items:it.map(x=>({id:x.p.id,q:x.q}))};
  fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Sipariş gönderilemedi. Lütfen tekrar deneyin ya da 0532 152 41 37\'yi arayın.');return j}).then(j=>{
   const no=j.no;cart={};saveCart();
   const msg=[`Merhaba, sitenizden sipariş verdim.`,`Sipariş no: ${no}`,`${co.type==='Paket'?'Paket servis':'Gel-al'}: ${fmtDay(co.day,n.date)} ${co.slot}`,...j.items.map(i=>`- ${i.q} x ${i.name}`),j.total?`Toplam: ${tl(j.total)}`:'',`Ödeme: ${co.type==='Paket'?'Kapıda':'Mağazada'} ${co.pay.toLowerCase()}`,`Ad: ${ad}`].filter(Boolean).join('\n');
-  $('#coWrap').innerHTML=`<div class="done"><div class="ok">${ico('check')}</div><h1>Siparişiniz alındı</h1><span class="no">${no}</span><p>${co.type==='Paket'?`${fmtDay(co.day,n.date)} ${co.slot} arasında kapınızda olacak.`:`${fmtDay(co.day,n.date)} saat ${co.slot}'da mağazamızda hazır olacak.`}${j.total?` Toplam ${tl(j.total)}, ödeme teslimatta.`:''} Sipariş numaranızla durumunu takip edebilirsiniz.</p><div class="acts"><a class="btn line" href="#takip">Siparişi Takip Et</a><a class="btn gold" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ico('wa')}WhatsApp'tan Yaz</a></div></div>`;
+  $('#coWrap').innerHTML=`<div class="done"><div class="ok">${ico('check')}</div><h1>Siparişiniz alındı</h1><span class="no">${no}</span><p>${co.type==='Paket'?`${fmtDay(co.day,n.date)} ${co.slot} arasında kapınızda olacak.`:`${fmtDay(co.day,n.date)} saat ${co.slot}'da mağazamızda hazır olacak.`}${j.total?` Toplam ${tl(j.total)}, ödeme teslimatta.`:''} Sipariş numaranızla durumunu takip edebilirsiniz.</p><p class="note" style="margin-top:10px"><a href="/sozlesme/${encodeURIComponent(no)}?t=${tel.slice(-4)}" target="_blank" rel="noopener">Onayladığınız sözleşmeyi görüntüleyin veya kaydedin</a></p><div class="acts"><a class="btn line" href="#takip">Siparişi Takip Et</a><a class="btn gold" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ico('wa')}WhatsApp'tan Yaz</a></div></div>`;
   ss.set('ms_last',no);ss.set('ms_last_t',tel.slice(-4));window.scrollTo(0,0);
- }).catch(er=>{btn.disabled=false;btn.textContent='Siparişi Gönder';fail(er.message);loadShop()});
+ }).catch(er=>{btn.disabled=false;btn.textContent='Siparişi Onayla';fail(er.message);loadShop()});
 });
 
 /* ---- Takip ---- */
@@ -1129,6 +1150,31 @@ try{fetch('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'
 }
 @media (max-width:380px){.mini .ph{width:100px}.mini h3{font-size:14.5px}}
 
+.lnk{background:none;border:0;padding:0;font:inherit;color:var(--navy);text-decoration:underline;font-weight:700;cursor:pointer;text-align:left}
+.note.obl{margin:14px 0 10px}
+.f-legal{font-size:13px;opacity:.8;line-height:1.6;border-top:1px solid rgba(255,255,255,.15);margin-top:28px;padding-top:16px}
+.food{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:18px 0 4px;font-size:15px}.food dt{font-weight:700;color:var(--navy)}.food dd{margin:0;color:#3A4259}
+.legal table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:15px}.legal th,.legal td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top;color:#3A4259}.legal .kv th{width:38%;background:#F6F2E8;color:var(--navy)}.legal .it thead th{background:var(--navy);color:#fff}.legal .c{text-align:center}.legal .r{text-align:right}.legal h2{font-size:26px;margin:26px 0 8px}.legal h3{font-size:19px;margin:18px 0 6px;font-family:inherit;font-weight:800;color:var(--navy)}.legal p{margin:6px 0}
+.lgl{position:fixed;inset:0;z-index:300;background:rgba(8,18,48,.55);display:grid;place-items:center;padding:16px}.lgl .bx{background:var(--paper);border-radius:22px;max-width:820px;width:100%;max-height:88vh;overflow:auto;padding:22px 22px 26px;position:relative}.lgl .x{position:sticky;top:0;float:right;border:0;background:var(--navy);color:#fff;border-radius:999px;width:40px;height:40px;font-size:20px;cursor:pointer;z-index:2}
+@media (max-width:560px){.lgl .bx{padding:16px}.legal .kv th{width:42%}.legal th,.legal td{font-size:13.5px;padding:6px}}
 </style>
+<script>
+(function(){const $=(q,r=document)=>r.querySelector(q);
+const draft=()=>{const v=id=>{const e=document.getElementById(id);return e?e.value:''};let items=[];try{const c=JSON.parse(localStorage.getItem('ms_cart')||'{}');items=Object.entries(c).map(([id,q])=>({id,q}))}catch(e){}
+ const t=document.querySelector('input[name=type]:checked'),p=document.querySelector('input[name=pay]:checked'),day=document.querySelector('[data-day].on'),sl=document.querySelector('[data-slot].on'),corp=document.getElementById('fCorp');
+ return {type:t?t.value:'Paket',pay:p?p.value:'Nakit',day:day?day.dataset.day:'',slot:sl?sl.dataset.slot:'',name:v('fAd'),tel:v('fTel'),email:v('fMail'),mah:v('fMah'),adr:v('fAdr'),corp:!!(corp&&corp.checked),corpTitle:v('fCt'),taxOffice:v('fVd'),taxNo:v('fVn'),corpAddr:v('fFa'),items}};
+async function legal(kind){let html='';
+ if(kind==='kvkk'){html='<h2>KVKK Aydınlatma Metni</h2>'+document.getElementById('kvkkBody').innerHTML}
+ else{try{const r=await fetch('/api/contract/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft())});const j=await r.json();html=j[kind]||''}catch(e){html='<p>Metin yüklenemedi. Lütfen tekrar deneyin.</p>'}}
+ const m=document.createElement('div');m.className='lgl';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.innerHTML=`<div class="bx legal"><button type="button" class="x" aria-label="Kapat">×</button>${html}</div>`;
+ const close=()=>{m.remove();document.removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')close()};
+ m.addEventListener('click',e=>{if(e.target===m||e.target.closest('.x'))close()});document.addEventListener('keydown',k);document.body.appendChild(m);$('.x',m).focus()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-legal]');if(b){e.preventDefault();e.stopPropagation();legal(b.dataset.legal)}},true);
+async function fillCorp(){const s=document.getElementById('kSeller'),c=document.getElementById('kContract');if(!s||s.dataset.ok)return;
+ try{const j=await fetch('/api/contract/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.json());
+  const tmp=document.createElement('div');tmp.innerHTML=j.obf;const kv=tmp.querySelector('table.kv');s.innerHTML=kv?kv.outerHTML:'';c.innerHTML=j.obf+j.mss;s.dataset.ok=1}catch(e){}}
+addEventListener('hashchange',()=>{if(location.hash==='#kurumsal')fillCorp()});if(location.hash==='#kurumsal')fillCorp();
+})();
+</script>
 </body>
 </html>

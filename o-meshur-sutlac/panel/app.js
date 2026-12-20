@@ -151,6 +151,7 @@ async function loadOrders() {
      <select data-st="${esc(o.no)}" aria-label="Sipariş durumu">${ST[o.type].map((s, i) => `<option value="${i}" ${o.status === i ? 'selected' : ''}>${s}</option>`).join('')}<option value="9" ${o.status === 9 ? 'selected' : ''}>İptal</option></select>
      <button class="btn line sm" type="button" data-x="${esc(o.no)}">${ico('dl')}Excel indir</button>
      <button class="btn line sm" type="button" data-fis="${esc(o.no)}">${ico('print')}Fiş yazdır</button>
+     ${o.hasContract ? `<button class="btn line sm" type="button" data-soz="${esc(o.no)}">Sözleşme</button>` : ''}
      ${bhLine(o)}
     </div>
    </article>`).join('') : `<div class="empty">Bu filtrede sipariş yok.</div>`;
@@ -192,7 +193,7 @@ ${o.total != null ? `<div class="tot">Toplam: ${tlf(o.total)}</div>` : ''}
 <div class="tot" style="font-size:14px">Ödeme: ${esc(pay)}</div>
 ${o.note ? `<div class="hr"></div><div>Müşteri notu: <b>${esc(o.note)}</b></div>` : ''}
 <div class="hr"></div>
-<div class="ft">O Meşhur Sütlaç · 0532 152 41 37<br>Afiyet olsun</div>
+<div class="ft">O Meşhur Sütlaç · 0532 152 41 37<br>Bilgi fişidir, mali değeri yoktur.<br>Afiyet olsun</div>
 </body></html>`;
 }
 let printQ = Promise.resolve();
@@ -350,6 +351,12 @@ function editProduct(p) {
    <div class="field"><label for="pCode">Ürün kodu (BizimHesap stok kodu)</label><input type="text" id="pCode" maxlength="40" autocomplete="off" spellcheck="false" value="${esc(p ? p.code : '')}" placeholder="Örn. 018"><small class="hint" id="pCodeHint" style="color:var(--warn)"></small></div>
    <div class="two"><div class="field"><label for="pKdv">KDV oranı (%)</label><input type="number" id="pKdv" min="0" max="100" step="1" inputmode="decimal" value="${p ? p.kdv : (BH.kdvDefault ?? 1)}"></div>
     ${BH.configured ? `<div class="field"><label for="pBh">BizimHesap'taki ürün</label><select id="pBh"><option value="">Yükleniyor…</option></select></div>` : '<div></div>'}</div>
+   <details class="foodbox" ${p && (p.icindekiler || p.alerjen) ? 'open' : ''}><summary>Gıda bilgileri (ürün sayfasında görünür)</summary>
+    <div class="field"><label for="pIc">İçindekiler</label><textarea id="pIc" rows="2" placeholder="Etiketteki gibi, örn. inek sütü, pirinç, şeker">${esc(p ? p.icindekiler : '')}</textarea></div>
+    <div class="field"><label for="pAl">Alerjen uyarısı</label><input type="text" id="pAl" value="${esc(p ? p.alerjen : '')}" placeholder="Örn. Süt ve süt ürünleri içerir"></div>
+    <div class="two"><div class="field"><label for="pSk">Saklama koşulları</label><input type="text" id="pSk" value="${esc(p ? p.saklama : '')}" placeholder="Örn. +2 / +4 °C'de saklayınız"></div>
+    <div class="field"><label for="pUr">Üretici</label><input type="text" id="pUr" value="${esc(p ? p.uretici : '')}" placeholder="Firma adı ve adresi"></div></div>
+   </details>
    <div class="field"><label for="pDesc">Kısa açıklama</label><textarea id="pDesc">${esc(p ? p.desc : '')}</textarea></div>
    <div class="field"><label for="pUnit">Etiket (isteğe bağlı)</label><input type="text" id="pUnit" value="${esc(p ? p.unit : '')}" placeholder="Örn. 250 g, toprak güveçte"></div>
    <p class="err" id="pErr" role="alert" style="margin-top:10px"></p>
@@ -394,7 +401,7 @@ function editProduct(p) {
     let cat = $('#pCat', m).value; if (cat === '__yeni') cat = $('#pCatNew', m).value.trim();
     const kd = num2($('#pKdv', m).value); if (kd == null || kd < 0 || kd > 100) { $('#pErr', m).textContent = 'KDV oranını yazın (örn. 1).'; btn.disabled = false; return; }
     if (!cat) { $('#pErr', m).textContent = cat === '' && $('#pCat', m).value === '__yeni' ? 'Yeni kategorinin adını yazın.' : 'Ürün kategorisini seçin.'; btn.disabled = false; return; }
-    const f = fd({ name: $('#pName', m).value, cat, ...(() => { const base = num2($('#pPrice', m).value), sale = num2($('#pSale', m).value); return base != null && sale != null && sale > 0 && sale < base ? { price: sale, oldPrice: base } : { price: $('#pPrice', m).value, oldPrice: '' }; })(), desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, code: $('#pCode', m).value.trim(), kdv: $('#pKdv', m).value, ...(() => { const o = BH.configured && $('#pBh', m).selectedOptions[0]; return o && o.textContent !== 'Yükleniyor…' ? { bhId: o.value, bhName: o.dataset.n || '', bhBarcode: o.dataset.b || '', bhCode: o.dataset.c || '' } : {}; })(), sort: p ? p.sort : 999, star: cat.toLocaleLowerCase('tr') === 'sütlaç', off: p ? p.off : false });
+    const f = fd({ name: $('#pName', m).value, cat, ...(() => { const base = num2($('#pPrice', m).value), sale = num2($('#pSale', m).value); return base != null && sale != null && sale > 0 && sale < base ? { price: sale, oldPrice: base } : { price: $('#pPrice', m).value, oldPrice: '' }; })(), desc: $('#pDesc', m).value, unit: $('#pUnit', m).value, code: $('#pCode', m).value.trim(), icindekiler: $('#pIc', m).value, alerjen: $('#pAl', m).value, saklama: $('#pSk', m).value, uretici: $('#pUr', m).value, kdv: $('#pKdv', m).value, ...(() => { const o = BH.configured && $('#pBh', m).selectedOptions[0]; return o && o.textContent !== 'Yükleniyor…' ? { bhId: o.value, bhName: o.dataset.n || '', bhBarcode: o.dataset.b || '', bhCode: o.dataset.c || '' } : {}; })(), sort: p ? p.sort : 999, star: cat.toLocaleLowerCase('tr') === 'sütlaç', off: p ? p.off : false });
     const file = $('#pImg', m).files[0]; if (file) f.append('image', file);
     try { await api(p ? '/api/admin/products/' + encodeURIComponent(p.id) : '/api/admin/products', { method: p ? 'PUT' : 'POST', body: f }); toast(p ? 'Ürün güncellendi' : 'Yeni ürün eklendi'); close(); urunler(); }
     catch (x) { $('#pErr', m).textContent = x.message; btn.disabled = false; }
@@ -437,6 +444,8 @@ async function musteriler() {
   let tmr; $('#cQ').oninput = e => { clearTimeout(tmr); tmr = setTimeout(() => { custQ = e.target.value.trim(); loadCust(); }, 250); };
   loadCust();
 }
+document.addEventListener('click', async e => { const b = e.target.closest('[data-soz]'); if (!b) return;
+  const w = window.open('', '_blank'); try { const r = await fetch('/api/admin/orders/' + encodeURIComponent(b.dataset.soz) + '/sozlesme', { headers: { Authorization: 'Bearer ' + TOKEN } }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Sözleşme açılamadı.'); const html = await r.text(); if (w) { w.document.open(); w.document.write(html); w.document.close(); } } catch (x) { if (w) w.close(); toast(x.message); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-cx]'); if (b) download('/api/admin/customers/export.xlsx?key=' + encodeURIComponent(b.dataset.cx), 'musteri-' + b.dataset.cn.toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşü]+/g, '-').replace(/^-|-$/g, '') + '.xlsx'); });
 async function loadCust() {
   let list; try { list = await api('/api/admin/customers' + (custQ ? '?q=' + encodeURIComponent(custQ) : '')); } catch (e) { $('#cList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
