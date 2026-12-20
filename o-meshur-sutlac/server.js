@@ -67,11 +67,10 @@ addCol('orders', 'bh_status', "TEXT DEFAULT ''"); addCol('orders', 'bh_guid', "T
 addCol('orders', 'bh_err', "TEXT DEFAULT ''"); addCol('orders', 'bh_tries', 'INTEGER DEFAULT 0'); addCol('orders', 'bh_at', 'INTEGER');
 const getSet = (k, d) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); return r ? JSON.parse(r.v) : d; };
 const putSet = (k, v) => db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v));
-/* Tek seferlik: belgesi olmayan "organik" ibaresi ürün açıklamalarından çıkarılır (5262 sayılı Kanun) */
-if (!getSet('fix_organik_v1', false)) {
-  for (const p of db.prepare("SELECT id, descr FROM products WHERE descr LIKE '%rganik%'").all())
-    db.prepare('UPDATE products SET descr=? WHERE id=?').run(p.descr.replace(/%?100\s*/g, '').replace(/Organik sütten/g, 'Taze sütten').replace(/organik sütten/g, 'taze sütten').replace(/\s*[Oo]rganik\s*/g, ' ').trim(), p.id);
-  putSet('fix_organik_v1', true);
+/* İşletme, süt tedarikçisinin organik sertifikasına dayanarak "organik" ibaresini kullanmaya karar verdi: önceki tek seferlik değişiklik geri alınır */
+if (!getSet('fix_organik_v2', false)) {
+  db.prepare("UPDATE products SET descr=REPLACE(descr, 'Taze sütten, toprak güveçte', 'Organik sütten, toprak güveçte') WHERE id='guvec-sutlac'").run();
+  putSet('fix_organik_v1', true); putSet('fix_organik_v2', true);
 }
 let SECRET = getSet('jwt_secret', null);
 if (!SECRET) { SECRET = crypto.randomBytes(48).toString('hex'); putSet('jwt_secret', SECRET); }
@@ -90,7 +89,7 @@ if (process.env.ADMIN_RESET && process.env.ADMIN_RESET.includes(':')) {
 /* İlk açılışta ürün listesi (fiyatlar KDV dahil) */
 if (!db.prepare('SELECT COUNT(*) c FROM products').get().c) {
   const seed = [
-    ['guvec-sutlac', 'Sütlaç', 'Güveç Sütlaç', '250 g, toprak güveçte', 'Taze sütten, toprak güveçte fırınlanır. Üstü kızarık, içi ipek kıvamında.', 250, 'img/guvec-sutlac.jpg', 1],
+    ['guvec-sutlac', 'Sütlaç', 'Güveç Sütlaç', '250 g, toprak güveçte', 'Organik sütten, toprak güveçte fırınlanır. Üstü kızarık, içi ipek kıvamında.', 250, 'img/guvec-sutlac.jpg', 1],
     ['folyo-sutlac', 'Sütlaç', 'Folyo Paket Sütlaç', '250 g, folyo pakette', 'Güvecindeki lezzetin aynısı, taşıması kolay folyo pakette.', 150, 'img/folyo-sutlac.jpg', 1],
     ['kasar-1kg', 'Peynir', 'Menekşe Taze Kaşar 1 kg', '', 'Kahvaltı ve tostun vazgeçilmezi, 1 kg blok.', 750, 'img/kasar-1kg.jpg', 0],
     ['kasar-400', 'Peynir', 'Menekşe Taze Kaşar 400 g', '', 'Taze kaşar, 400 g yuvarlak paket.', 350, 'img/kasar-400.jpg', 0],
