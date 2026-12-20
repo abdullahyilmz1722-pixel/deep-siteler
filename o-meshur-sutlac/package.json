@@ -8,17 +8,22 @@
     "start": "node server.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "better-sqlite3": "^11.8.1",
     "compression": "^1.7.5",
     "exceljs": "^4.4.0",
-    "express": "^4.21.2",
+    "express": "^4.22.3",
     "geoip-lite": "^1.4.10",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^1.4.5-lts.1",
-    "sharp": "^0.33.5"
+    "multer": "^2.5.0",
+    "sharp": "^0.35.6"
+  },
+  "overrides": {
+    "uuid": "^11.1.1",
+    "unzipper": "^0.12.5",
+    "ip-address": "^10.7.7"
   }
 }

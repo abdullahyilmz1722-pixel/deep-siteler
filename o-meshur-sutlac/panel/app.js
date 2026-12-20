@@ -262,7 +262,11 @@ let poll, lastNew = null, es = null, esRetry;
 function live() {
   if (!TOKEN || !('EventSource' in window)) return;
   try { es && es.close(); } catch (e) {}
-  es = new EventSource('/api/admin/events?token=' + encodeURIComponent(TOKEN) + (apOn() ? '&printer=1' : ''));
+  api('/api/admin/events/ticket', { method: 'POST' }).then(r => liveOpen(r.ticket)).catch(() => { clearTimeout(esRetry); esRetry = setTimeout(live, 15000); });
+}
+function liveOpen(ticket) {
+  try { es && es.close(); } catch (e) {}
+  es = new EventSource('/api/admin/events?ticket=' + encodeURIComponent(ticket) + (apOn() ? '&printer=1' : ''));
   es.addEventListener('print', async e => { const d = JSON.parse(e.data); try { printFis(await api('/api/admin/orders/' + encodeURIComponent(d.no))); toast(`${d.no} fişi yazdırılıyor`); } catch (x) {} });
   es.addEventListener('order', e => { const d = JSON.parse(e.data); newOrder(d); });
   es.addEventListener('status', () => { refreshCount(true); if (view === 'siparisler') loadOrders(); });
@@ -495,7 +499,7 @@ async function ayarlar() {
    </div>
    <div class="panel"><h2>Şifreyi değiştir</h2>
     <form id="pwF" novalidate><div class="field"><label for="pw0">Mevcut şifre</label><input type="password" id="pw0" autocomplete="current-password"></div>
-    <div class="field"><label for="pw1">Yeni şifre (en az 8 karakter)</label><input type="password" id="pw1" autocomplete="new-password"></div>
+    <div class="field"><label for="pw1">Yeni şifre (en az 10 karakter)</label><input type="password" id="pw1" autocomplete="new-password"></div>
     <p class="err" id="pwE"></p><button class="btn" type="submit">Şifreyi değiştir</button></form>
    </div>
   </div>`;
@@ -521,7 +525,7 @@ async function ayarlar() {
   const bt = $('#bhT'); if (bt) bt.onclick = async () => { bt.disabled = true; bt.textContent = 'Deneniyor…'; try { const r = await api('/api/admin/bizimhesap/test'); toast(`Bağlantı çalışıyor. BizimHesap'ta ${num(r.products)} ürün var.`); } catch (x) { toast(x.message); } bt.disabled = false; bt.textContent = 'Bağlantıyı dene'; };
   const be = $('#bhE'); if (be) be.onclick = async () => { be.disabled = true; be.textContent = 'Eşleştiriliyor…'; try { const r = await api('/api/admin/bizimhesap/eslestir', { method: 'POST' }); toast(`${r.matched.length} ürün eşleşti${r.unmatched ? `, ${r.unmatched} ürünü Ürünler bölümünden seçin` : ''}.`); } catch (x) { toast(x.message); } be.disabled = false; be.textContent = 'Eşleştir'; };
   $('#kdvB').onclick = async () => { const b = $('#kdvB'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Emin misiniz?'; return; } try { const r = await api('/api/admin/kdv', { method: 'PUT', json: { kdv: $('#kdvAll').value } }); toast(`${r.changed} ürünün KDV oranı %${r.kdv} yapıldı`); ayarlar(); } catch (x) { toast(x.message); b.textContent = 'Uygula'; delete b.dataset.sure; } };
-  $('#pwF').onsubmit = async e => { e.preventDefault(); $('#pwE').textContent = ''; try { await api('/api/admin/password', { method: 'PUT', json: { current: $('#pw0').value, password: $('#pw1').value } }); toast('Şifre değiştirildi. Diğer cihazlar açık kalır.'); $('#pw0').value = $('#pw1').value = ''; } catch (x) { $('#pwE').textContent = x.message; } };
+  $('#pwF').onsubmit = async e => { e.preventDefault(); $('#pwE').textContent = ''; try { const r = await api('/api/admin/password', { method: 'PUT', json: { current: $('#pw0').value, password: $('#pw1').value } }); if (r && r.token) { TOKEN = r.token; ls.set('ms_token', TOKEN); live(); } toast('Şifre değiştirildi. Diğer cihazlarda yeniden giriş yapılması gerekir.'); $('#pw0').value = $('#pw1').value = ''; } catch (x) { $('#pwE').textContent = x.message; } };
 }
 
 /* ---------- Başlat ---------- */
