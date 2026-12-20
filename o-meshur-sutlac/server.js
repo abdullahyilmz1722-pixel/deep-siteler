@@ -772,7 +772,7 @@ app.get('/api/admin/bizimhesap/depolar', async (req, res) => {
   try { res.json(await bhWarehouses()); } catch (e) { res.status(502).json({ error: e.message }); }
 });
 /* Tahsilat kasaları: BizimHesap'ın API'si kasa seçimine izin vermiyor; kasa adı belgenin açıklamasına yazılır, faturalaştırırken bu kasa seçilir */
-const KASA_DEF = { nakit: 'Nakit Kasa', kart: 'Posta Tahsilatı' };
+const KASA_DEF = { nakit: '.MERKEZ KASA', kart: 'ÖDEAL -MERKEZ' };
 const bhKasa = () => ({ ...KASA_DEF, ...(getSet('bh_kasa', {}) || {}) });
 app.get('/api/admin/bizimhesap/kasa', (req, res) => res.json(bhKasa()));
 app.put('/api/admin/bizimhesap/kasa', (req, res) => {
