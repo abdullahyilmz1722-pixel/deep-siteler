@@ -118,14 +118,14 @@ async function siparisler() {
    <div class="acts"><button class="btn gold" type="button" id="xAll">${ico('dl')}Listeyi Excel indir</button></div></div>
   <div class="filters">
    <div class="chips" id="fSt">${[['acik', 'Açık'], ['tamam', 'Teslim edilen'], ['iptal', 'İptal'], ['', 'Tümü']].map(([k, t]) => `<button type="button" data-s="${k}" class="${of.status === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-   <div class="chips" id="fTy">${[['', 'Hepsi'], ['Paket', 'Paket'], ['Gel-al', 'Gel-al']].map(([k, t]) => `<button type="button" data-t="${k}" class="${of.type === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+   <div class="chips" id="fTy">${[['Paket', 'Paket'], ['Gel-al', 'Gel-al']].map(([k, t]) => `<button type="button" data-t="${k}" class="${of.type === k ? 'on' : ''}">${t}</button>`).join('')}</div>
    <input type="search" id="fQ" placeholder="Sipariş no, ad, telefon, e-posta" value="${esc(of.q)}">
    <input type="date" id="fFrom" value="${of.from}" aria-label="Başlangıç tarihi">
    <input type="date" id="fTo" value="${of.to}" aria-label="Bitiş tarihi">
   </div>
   <div class="olist" id="olist"><div class="empty"><span class="spin"></span></div></div>`;
   $('#fSt').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { of.status = b.dataset.s; siparisler(); } };
-  $('#fTy').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { of.type = b.dataset.t; siparisler(); } };
+  $('#fTy').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { of.type = of.type === b.dataset.t ? '' : b.dataset.t; siparisler(); } }; /* seçiliye tekrar basınca kalkar, ikisi birden görünür */
   let qt; $('#fQ').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { of.q = e.target.value.trim(); loadOrders(); }, 350); };
   $('#fFrom').onchange = e => { of.from = e.target.value; loadOrders(); };
   $('#fTo').onchange = e => { of.to = e.target.value; loadOrders(); };
@@ -437,6 +437,7 @@ async function musteriler() {
   let tmr; $('#cQ').oninput = e => { clearTimeout(tmr); tmr = setTimeout(() => { custQ = e.target.value.trim(); loadCust(); }, 250); };
   loadCust();
 }
+document.addEventListener('click', e => { const b = e.target.closest('[data-cx]'); if (b) download('/api/admin/customers/export.xlsx?key=' + encodeURIComponent(b.dataset.cx), 'musteri-' + b.dataset.cn.toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşü]+/g, '-').replace(/^-|-$/g, '') + '.xlsx'); });
 async function loadCust() {
   let list; try { list = await api('/api/admin/customers' + (custQ ? '?q=' + encodeURIComponent(custQ) : '')); } catch (e) { $('#cList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   if (view !== 'musteriler') return;
@@ -446,7 +447,7 @@ async function loadCust() {
      ${c.adr ? `<p class="m">${esc(c.mah)}, ${esc(c.adr)}</p>` : ''}
      ${c.corp ? `<p class="m">${esc(c.taxOffice)} V.D. · ${esc(c.taxNo)} · ${esc(c.corpAddr)}</p>` : ''}
     </div>
-    <div class="side2"><div class="tot">${tl(c.spent)}</div><p class="m">${num(c.orders)} sipariş${c.cancelled ? ` · ${num(c.cancelled)} iptal` : ''}<br>Son: ${dt(c.last)}</p></div>
+    <div class="side2"><div class="tot">${tl(c.spent)}</div><p class="m">${num(c.orders)} sipariş${c.cancelled ? ` · ${num(c.cancelled)} iptal` : ''}<br>Son: ${dt(c.last)}</p><button class="btn line sm" type="button" data-cx="${esc(c.key)}" data-cn="${esc(c.corp ? c.corpTitle : c.name)}">${ico('dl')}Excel indir</button></div>
    </article>`).join('') : `<div class="empty">${custQ ? 'Aramaya uyan müşteri yok.' : 'Henüz sipariş veren müşteri yok.'}</div>`;
 }
 

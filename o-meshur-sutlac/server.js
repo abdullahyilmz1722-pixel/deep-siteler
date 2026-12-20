@@ -597,9 +597,20 @@ app.get('/api/admin/customers/export.xlsx', async (req, res) => {
     { header: 'Sipariş Sayısı', key: 'n', width: 12 }, { header: 'Toplam Harcama (KDV Dahil)', key: 'spent', width: 18, style: { numFmt: '#,##0.00 "₺"' } },
     { header: 'İlk Sipariş', key: 'first', width: 18 }, { header: 'Son Sipariş', key: 'last', width: 18 }, { header: 'Son Sipariş No', key: 'lastNo', width: 16 }
   ];
-  for (const c of customers(req.query.q)) ws.addRow({ name: c.name, tel: c.tel, email: c.email, mah: c.mah, adr: c.adr, ft: c.corp ? 'Kurumsal' : 'Bireysel', ct: c.corpTitle, vd: c.taxOffice, vn: c.taxNo, fa: c.corpAddr, n: c.orders, spent: c.spent, first: trDateTime(c.first), last: trDateTime(c.last), lastNo: c.lastNo });
+  const key = clean(req.query.key, 40), list = customers(key ? '' : req.query.q).filter(c => !key || c.key === key);
+  if (key && !list.length) return res.status(404).json({ error: 'Müşteri bulunamadı.' });
+  for (const c of list) ws.addRow({ name: c.name, tel: c.tel, email: c.email, mah: c.mah, adr: c.adr, ft: c.corp ? 'Kurumsal' : 'Bireysel', ct: c.corpTitle, vd: c.taxOffice, vn: c.taxNo, fa: c.corpAddr, n: c.orders, spent: c.spent, first: trDateTime(c.first), last: trDateTime(c.last), lastNo: c.lastNo });
   const r = ws.getRow(1); r.font = { bold: true, color: { argb: 'FFFFFFFF' } }; r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E1C44' } }; r.height = 22;
   ws.views = [{ state: 'frozen', ySplit: 1 }]; ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ws.columnCount } };
+  if (key) { /* tek müşteri: siparişleri de ikinci sayfada */
+    const c = list[0], os = db.prepare('SELECT * FROM orders ORDER BY created DESC').all().filter(o => (o.corp && o.tax_no ? 'v' + o.tax_no : 't' + o.tel) === c.key);
+    const s2 = wb.addWorksheet('Siparişleri');
+    s2.columns = [{ header: 'Sipariş No', key: 'no', width: 16 }, { header: 'Sipariş Tarihi', key: 'dt', width: 18 }, { header: 'Teslim', key: 't', width: 30 }, { header: 'Ürünler', key: 'items', width: 50 }, { header: 'Toplam (KDV Dahil)', key: 'total', width: 16, style: { numFmt: '#,##0.00 "₺"' } }, { header: 'Ödeme', key: 'pay', width: 18 }, { header: 'Durum', key: 'st', width: 14 }];
+    for (const o of os.map(rowOrder)) s2.addRow({ no: o.no, dt: trDateTime(o.created), t: `${o.type === 'Paket' ? 'Paket servis' : 'Gel-al'} ${trDay(o.day)} ${o.slot}`, items: o.items.map(i => `${i.q} x ${i.name}`).join(', '), total: o.total, pay: (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + o.pay.toLocaleLowerCase('tr'), st: statusName(o) });
+    const h = s2.getRow(1); h.font = { bold: true, color: { argb: 'FFFFFFFF' } }; h.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E1C44' } }; h.height = 22;
+    const slug = String(c.corp ? c.corpTitle : c.name).toLocaleLowerCase('tr').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'musteri';
+    return sendXlsx(res, await wb.xlsx.writeBuffer(), `musteri-${slug}.xlsx`);
+  }
   sendXlsx(res, await wb.xlsx.writeBuffer(), `musteriler-${trNow().date}.xlsx`);
 });
 
