@@ -193,7 +193,7 @@ ${o.total != null ? `<div class="tot">Toplam: ${tlf(o.total)}</div>` : ''}
 <div class="tot" style="font-size:14px">Ödeme: ${esc(pay)}</div>
 ${o.note ? `<div class="hr"></div><div>Müşteri notu: <b>${esc(o.note)}</b></div>` : ''}
 <div class="hr"></div>
-<div class="ft">O Meşhur Sütlaç · 0532 152 41 37<br>Bilgi fişidir, mali değeri yoktur.<br>Afiyet olsun</div>
+<div class="ft">O Meşhur Sütlaç · 0532 152 41 37<br>Sipariş fişidir. Mali değeri yoktur, fatura yerine geçmez.<br>Afiyet olsun</div>
 </body></html>`;
 }
 let printQ = Promise.resolve();
@@ -347,6 +347,7 @@ function editProduct(p) {
     <div class="two"><div class="field"><label for="pPct">İndirim (%)</label><input type="number" id="pPct" min="0" max="90" step="1" inputmode="decimal" value="${p && p.oldPrice && p.price ? Math.round((1 - p.price / p.oldPrice) * 1000) / 10 : ''}" placeholder="İndirim yoksa boş"></div>
     <div class="field"><label for="pSale">İndirimli satış fiyatı (₺)</label><input type="number" id="pSale" min="0" step="0.5" inputmode="decimal" value="${p && p.oldPrice ? p.price : ''}" placeholder="Otomatik hesaplanır"></div></div>
     <p class="disc-info" id="pInfo"></p>
+    <p class="hint">Yasal kural: üstü çizili fiyat, indirimden önceki 30 günde uygulanan en düşük fiyatı geçemez. Sistem bunu kendisi denetler.</p>
    </div>
    <div class="field"><label for="pCode">Ürün kodu (BizimHesap stok kodu)</label><input type="text" id="pCode" maxlength="40" autocomplete="off" spellcheck="false" value="${esc(p ? p.code : '')}" placeholder="Örn. 018"><small class="hint" id="pCodeHint" style="color:var(--warn)"></small></div>
    <div class="two"><div class="field"><label for="pKdv">KDV oranı (%)</label><input type="number" id="pKdv" min="0" max="100" step="1" inputmode="decimal" value="${p ? p.kdv : (BH.kdvDefault ?? 1)}"></div>

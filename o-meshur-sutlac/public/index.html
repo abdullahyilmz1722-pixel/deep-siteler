@@ -461,7 +461,7 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
   </div>
 </section>
 
-<!-- Sipariş kanalları ve e-bülten -->
+<!-- Sipariş kanalları -->
 <style>
 .chan{padding:96px 0;background:var(--milk)}
 .chan h2{font-size:clamp(32px,4vw,50px);margin-bottom:32px;max-width:20ch}
@@ -486,14 +486,6 @@ section[id]{scroll-margin-top:calc(var(--hh) + 8px)}
       <div class="c-card"><svg class="ico"><use href="#i-phone"/></svg><h3>Telefon</h3><p>0532 152 41 37 numarasını arayın, siparişinizi hemen alalım.</p><a class="btn line sm" href="tel:+905321524137">Ara</a></div>
       <div class="c-card"><svg class="ico"><use href="#i-wa"/></svg><h3>WhatsApp</h3><p>Yazın, siparişinizi onaylayıp saatini bildirelim.</p><a class="btn line sm" href="https://wa.me/905321524137?text=Merhaba%2C%20sipari%C5%9F%20vermek%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan Yaz</a></div>
       <div class="c-card"><svg class="ico"><use href="#i-bag"/></svg><h3>Online Sipariş</h3><p>Sepetinizi oluşturun, teslim saatini seçin, kapıda ödeyin.</p><a class="btn gold sm" href="#sutlac">Sipariş Ver</a></div>
-    </div>
-    <div class="news">
-      <div><h3>E-Bülten</h3><p>Yeni ürün ve duyurulardan ilk siz haberdar olun.</p></div>
-      <form id="newsForm" novalidate>
-        <input type="email" id="newsMail" placeholder="E-posta adresiniz" autocomplete="email" aria-label="E-posta adresiniz">
-        <button class="btn gold" type="submit">Abone Ol</button>
-        <div class="msg" id="newsMsg" role="status"></div>
-      </form>
     </div>
   </div>
 </section>
@@ -866,7 +858,9 @@ async function loadShop(){try{
 }catch(e){}}
 const byId=id=>P().find(p=>p.id===id);
 const pct=p=>p.oldPrice&&p.price&&p.oldPrice>p.price?Math.round((1-p.price/p.oldPrice)*100):0;
-const priceHTML=(p,cls='price')=>p.price?`<span class="${cls}">${tl(p.price)}</span>${pct(p)?`<s class="oldp">${tl(p.oldPrice)}</s><span class="pctag">%${pct(p)}</span>`:''}`:'';
+/* Fiyat Etiketi Yönetmeliği: ağırlık/hacimle satılan üründe birim fiyat (kg veya litre) da gösterilir */
+const unitPrice=p=>{const m=/(\d+(?:[.,]\d+)?)\s*(kg|gr|g|lt|l|ml)\b/i.exec((p.unit||'')+' '+(p.name||''));if(!m||!p.price)return'';let q=parseFloat(m[1].replace(',','.'));const u=m[2].toLowerCase();if(!(q>0))return'';const kg=u==='kg'||u==='g'||u==='gr';if(u==='g'||u==='gr'||u==='ml')q/=1000;return`<small class="uprice">1 ${kg?'kg':'litre'}: ${tl(Math.round(p.price/q*100)/100)}</small>`};
+const priceHTML=(p,cls='price')=>p.price?`<span class="${cls}">${tl(p.price)}</span>${pct(p)?`<s class="oldp">${tl(p.oldPrice)}</s><span class="pctag">%${pct(p)}</span>`:''}${unitPrice(p)}`:'';
 const discBadge=p=>pct(p)?`<span class="disc">%${pct(p)} indirim</span>`:'';
 const tl=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' ₺';
 const thumb=(p,cls='')=>p.img?`<img src="${p.img}" alt="${esc(p.name)}" loading="lazy">`:`${ico(p.icon||'cheese')}`;
@@ -1040,7 +1034,6 @@ $('#trkForm').addEventListener('submit',e=>{e.preventDefault();const no=$('#trkN
 function refreshShop(){renderStars();renderOthers();renderCart()}
 
 /* ---- E-bülten ---- */
-$('#newsForm').addEventListener('submit',e=>{e.preventDefault();const m=$('#newsMail').value.trim(),msg=$('#newsMsg');if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)){msg.textContent='Lütfen geçerli bir e-posta adresi yazın.';return}fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:m})}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error);msg.textContent='Teşekkürler, listemize eklendiniz.';$('#newsMail').value=''}).catch(er=>{msg.textContent=er.message||'Şu an kaydedilemedi, lütfen tekrar deneyin.'})});
 
 /* ---- Yorum kaydırıcı ---- */
 $$('[data-r]').forEach(b=>b.onclick=()=>{const t=$('#rTrack');const c=t.querySelector('.r-card');t.scrollBy({left:(+b.dataset.r)*(c.offsetWidth+20),behavior:reduce?'auto':'smooth'})});
@@ -1127,6 +1120,7 @@ try{fetch('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'
 
 /* İndirim: üstü çizili fiyat */
 .prices{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.uprice{display:block;width:100%;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:2px}
 .oldp{color:#7A4A3A;font-weight:700;font-size:1em;text-decoration:line-through;text-decoration-color:var(--warn);text-decoration-thickness:2.5px}
 .star .ph,.mini .ph,.pd .ph{position:relative}
 .disc{position:absolute;left:10px;top:10px;z-index:2;background:var(--warn);color:#fff;font-weight:800;font-size:16px;line-height:1.2;border-radius:999px;padding:7px 15px;box-shadow:0 6px 16px rgba(0,0,0,.25)}

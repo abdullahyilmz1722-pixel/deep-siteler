@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
 `);
 const addCol = (t, c, def) => { if (!db.prepare(`SELECT 1 FROM pragma_table_info('${t}') WHERE name=?`).get(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`); };
 addCol('products', 'old_price', 'REAL');
+addCol('products', 'disc_since', 'INTEGER');
 addCol('products', 'kdv', 'REAL DEFAULT 1');
 addCol('products', 'code', "TEXT DEFAULT ''");
 addCol('products', 'bh_id', "TEXT DEFAULT ''"); addCol('products', 'bh_name', "TEXT DEFAULT ''"); addCol('products', 'bh_barcode', "TEXT DEFAULT ''");
@@ -376,13 +377,8 @@ app.get('/api/track', (req, res) => {
   res.json({ no: o.no, type: o.type, day: o.day, slot: o.slot, status: o.status });
 });
 
-app.post('/api/subscribe', (req, res) => {
-  if (limited('s' + req.ip, 10, 600e3)) return res.status(429).json({ error: 'Çok fazla deneme.' });
-  const m = clean(req.body && req.body.email, 120).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi yazın.' });
-  db.prepare('INSERT OR IGNORE INTO subs(email,created) VALUES(?,?)').run(m, Date.now());
-  res.json({ ok: true });
-});
+/* E-bülten kapalı: ticari elektronik ileti için açık onay ve İYS kaydı gerekir (6563 sayılı Kanun) */
+app.post('/api/subscribe', (req, res) => res.status(410).json({ error: 'E-bülten şu an kapalı.' }));
 
 app.post('/api/visit', (req, res) => {
   res.status(204).end();
@@ -587,14 +583,38 @@ function productFields(b) {
   const food = b.icindekiler === undefined ? undefined : { icindekiler: clean(b.icindekiler, 1000), alerjen: clean(b.alerjen, 300), saklama: clean(b.saklama, 200), uretici: clean(b.uretici, 300) };
   return { food, cat, name, unit: clean(b.unit, 60), descr: clean(b.desc, 300), price, old_price: old, star: b.star === '1' || b.star === true ? 1 : 0, off: b.off === '1' || b.off === true ? 1 : 0, sort: Math.floor(+b.sort || 0), kdv, bh, code };
 }
+/* İndirim kuralı (Ticari Reklam ve Haksız Ticari Uygulamalar Yönetmeliği): üstü çizili fiyat, indirimden önceki 30 günde uygulanan en düşük fiyatı geçemez.
+   Bunu denetlemek için her ürünün satış fiyatı değiştikçe kaydedilir. */
+db.exec('CREATE TABLE IF NOT EXISTS price_log (pid TEXT NOT NULL, price REAL NOT NULL, at INTEGER NOT NULL)');
+const logPrice = (pid, price) => { if (price == null) return; const l = db.prepare('SELECT price FROM price_log WHERE pid=? ORDER BY at DESC LIMIT 1').get(pid); if (!l || l.price !== price) db.prepare('INSERT INTO price_log(pid,price,at) VALUES(?,?,?)').run(pid, price, Date.now()); };
+for (const p of db.prepare('SELECT id, price, old_price, disc_since FROM products WHERE active=1').all()) {
+  logPrice(p.id, p.price);
+  if (p.old_price && p.price && p.old_price > p.price && !p.disc_since) db.prepare('UPDATE products SET disc_since=? WHERE id=?').run(Date.now(), p.id);
+}
+const D30 = 30 * 864e5;
+const trTL = n => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
+/* p: kayıtlı ürün (yeni üründe null), f: kaydedilecek alanlar; disc_since değerini döndürür */
+function discCheck(p, f) {
+  if (f.old_price == null) return null;
+  const now = Date.now(), wasDisc = p && p.old_price && p.price && p.old_price > p.price;
+  if (!p) throw new Error('Yeni üründe indirim gösterilemez. Önce normal fiyatla satışa açın; indirimi daha sonra ekleyin.');
+  if (wasDisc && p.old_price === f.old_price) return p.disc_since || now;
+  const since = wasDisc ? (p.disc_since || now) : now;
+  const row = db.prepare('SELECT MIN(price) m FROM price_log WHERE pid=? AND at>=? AND at<=?').get(p.id, since - D30, since);
+  let min = row && row.m != null ? row.m : null;
+  if (!wasDisc && p.price != null) min = min == null ? p.price : Math.min(min, p.price);
+  if (min != null && f.old_price > min) throw new Error(`Üstü çizili fiyat en fazla ${trTL(min)} olabilir. Yasa gereği indirimden önceki 30 günde uygulanan en düşük fiyatı geçemez.`);
+  return since;
+}
 const adminProduct = p => ({ ...pubProduct(p), sort: p.sort, updated: p.updated, kdv: p.kdv ?? 1, code: p.code || '', bhCode: p.bh_code || '', bhId: p.bh_id || '', bhName: p.bh_name || '', bhBarcode: p.bh_barcode || '' });
 app.get('/api/admin/products', (req, res) => res.json(db.prepare('SELECT * FROM products WHERE active=1 ORDER BY star DESC, sort, name').all().map(adminProduct)));
 app.post('/api/admin/products', upload.single('image'), async (req, res) => {
   try {
-    const f = productFields(req.body || {});
+    const f = productFields(req.body || {}); discCheck(null, f);
     let id = slug(f.name); if (db.prepare('SELECT 1 FROM products WHERE id=?').get(id)) id += '-' + Date.now().toString(36).slice(-4);
     const img = await saveImage(req.file, id);
     db.prepare('INSERT INTO products(id,cat,name,unit,descr,price,old_price,img,star,off,sort,updated,kdv,bh_id,bh_name,bh_barcode,code,bh_code) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, f.cat, f.name, f.unit, f.descr, f.price, f.old_price, img || '', f.star, f.off, f.sort || 999, Date.now(), f.kdv ?? getSet('kdv_default', 1), f.bh ? f.bh.id : '', f.bh ? f.bh.name : '', f.bh ? f.bh.barcode : '', f.code || (f.bh ? f.bh.code : '') || '', f.bh ? f.bh.code : '');
+    logPrice(id, f.price);
     if (f.food) db.prepare('UPDATE products SET icindekiler=?, alerjen=?, saklama=?, uretici=? WHERE id=?').run(f.food.icindekiler, f.food.alerjen, f.food.saklama, f.food.uretici, id);
     res.json(adminProduct(db.prepare('SELECT * FROM products WHERE id=?').get(id)));
   } catch (e) { res.status(400).json({ error: e.message || 'Ürün kaydedilemedi.' }); }
@@ -603,10 +623,11 @@ app.put('/api/admin/products/:id', upload.single('image'), async (req, res) => {
   try {
     const p = db.prepare('SELECT * FROM products WHERE id=? AND active=1').get(req.params.id);
     if (!p) return res.status(404).json({ error: 'Ürün bulunamadı.' });
-    const f = productFields(req.body || {});
+    const f = productFields(req.body || {}); const since = discCheck(p, f);
     const img = (await saveImage(req.file, p.id)) || p.img;
     db.prepare('UPDATE products SET cat=?,name=?,unit=?,descr=?,price=?,old_price=?,img=?,star=?,off=?,sort=?,updated=?,kdv=?,bh_id=?,bh_name=?,bh_barcode=?,code=?,bh_code=? WHERE id=?').run(f.cat, f.name, f.unit, f.descr, f.price, f.old_price, img, f.star, f.off, f.sort, Date.now(), f.kdv ?? p.kdv ?? 1, f.bh ? f.bh.id : p.bh_id, f.bh ? f.bh.name : p.bh_name, f.bh ? f.bh.barcode : p.bh_barcode, f.code ?? p.code ?? '', f.bh ? f.bh.code : p.bh_code || '', p.id);
     if (f.food) db.prepare('UPDATE products SET icindekiler=?, alerjen=?, saklama=?, uretici=? WHERE id=?').run(f.food.icindekiler, f.food.alerjen, f.food.saklama, f.food.uretici, p.id);
+    db.prepare('UPDATE products SET disc_since=? WHERE id=?').run(since, p.id); logPrice(p.id, f.price);
     res.json(adminProduct(db.prepare('SELECT * FROM products WHERE id=?').get(p.id)));
   } catch (e) { res.status(400).json({ error: e.message || 'Ürün kaydedilemedi.' }); }
 });
