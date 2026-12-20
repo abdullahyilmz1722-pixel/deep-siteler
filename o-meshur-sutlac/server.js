@@ -815,6 +815,8 @@ app.get('/panel/fis-yazici.bat', (req, res) => {
     'start "" "%B%" --user-data-dir="%PROF%" --kiosk-printing --no-first-run --app=%URL%#siparisler', ''].join('\r\n');
   res.set('Content-Type', 'application/octet-stream'); res.set('Content-Disposition', 'attachment; filename="Meshur-Fis-Yazici.bat"'); res.send(bat);
 });
+app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /panel/\nDisallow: /api/\nDisallow: /sozlesme/\n\nSitemap: https://${req.get('host')}/sitemap.xml\n`));
+app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${req.get('host')}/</loc><changefreq>weekly</changefreq></url></urlset>`));
 app.use('/panel', express.static(path.join(__dirname, 'panel'), { maxAge: 0 }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', setHeaders: (res, p) => { if (p.endsWith('.html')) res.set('Cache-Control', 'no-cache'); } }));
 app.use((err, req, res, next) => { console.error(err); res.status(err.status || 500).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Görsel en fazla 10 MB olabilir.' : 'Beklenmeyen bir hata oluştu.' }); });
