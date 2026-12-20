@@ -725,6 +725,16 @@ const bhState = () => {
   const f = bhFirm(); const c = st => db.prepare('SELECT COUNT(*) c FROM orders WHERE bh_status=?').get(st).c;
   return { configured: !!f, masked: f ? f.slice(0, 4) + '••••••••' + f.slice(-4) : '', auto: getSet('bh_auto', true) !== false, kdvDefault: getSet('kdv_default', 1), depo: getSet('bh_depo', {}) || {}, sent: c('gonderildi'), pending: c('bekliyor'), failed: c('hata') + c('belirsiz') };
 };
+/* GEÇİCİ: BizimHesap'ın belgelenmemiş okuma uçlarını yoklar (yalnızca GET) */
+app.get('/api/admin/bizimhesap/yokla', async (req, res) => {
+  const out = {}; const firm = bhFirm();
+  for (const p of ['/cashes', '/cashboxes', '/cash', '/kasalar', '/kasa', '/safes', '/banks', '/bankaccounts', '/accounts', '/paymenttypes', '/payments', '/financialaccounts', '/collections', '/customers'])
+    for (const k of [false, true]) {
+      try { const r = await fetch(BH_API + p, { headers: { token: firm, ...(k ? { Key: BH_KEY } : {}), Accept: 'application/json' }, signal: AbortSignal.timeout(15000) }); out[p + (k ? '+key' : '')] = r.status + ' ' + (await r.text()).slice(0, 300); }
+      catch (e) { out[p] = 'hata ' + e.message; }
+    }
+  res.json(out);
+});
 app.get('/api/admin/seller', (req, res) => res.json({ kep: SZ.SELLER.kep, oda: SZ.SELLER.oda }));
 app.put('/api/admin/seller', (req, res) => {
   const kep = clean((req.body || {}).kep, 120).toLowerCase(), oda = clean((req.body || {}).oda, 120);
