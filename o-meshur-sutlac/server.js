@@ -185,11 +185,12 @@ function bhPayload(o, firm) {
   const sm = /^(\d{2}):(\d{2})/.exec(o.slot || '');
   const deliv = /^\d{4}-\d{2}-\d{2}$/.test(o.day || '') ? Date.parse(`${o.day}T${sm ? sm[1] + ':' + sm[2] : '12:00'}:00+03:00`) : o.created;
   const pay = (o.type === 'Paket' ? 'Kapıda ' : 'Mağazada ') + String(o.pay || '').toLocaleLowerCase('tr');
+  const kasa = bhKasa()[o.pay === 'Kredi kartı' ? 'kart' : 'nakit'];
   const teslim = `${o.type === 'Paket' ? 'Paket servis' : 'Gel-al'} ${trDay(o.day)} ${o.slot}`;
   return {
     firmId: firm, invoiceType: 3, /* belge no boş: faturayı müşteri BizimHesap'ta kendi numarasıyla keser, sipariş no açıklamada */
     ...(depo.id ? { warehouseId: depo.id } : {}),
-    note: clean(`Web sitesi siparişi ${o.no}. ${teslim}. Ödeme: ${pay}.${depo.title ? ' Depo: ' + depo.title + '.' : ''}${o.corp ? ` Teslim alacak: ${o.name}, ${o.tel}.` : ''}${o.note ? ' Müşteri notu: ' + o.note : ''}`, 500),
+    note: clean(`Web sitesi siparişi ${o.no}. ${teslim}. Ödeme: ${pay}.${kasa ? ' Tahsilat kasası: ' + kasa + '.' : ''}${depo.title ? ' Depo: ' + depo.title + '.' : ''}${o.corp ? ` Teslim alacak: ${o.name}, ${o.tel}.` : ''}${o.note ? ' Müşteri notu: ' + o.note : ''}`, 500),
     dates: { invoiceDate: isoTR(o.created), dueDate: isoTR(deliv), deliveryDate: isoTR(deliv) },
     customer: o.corp
       ? { customerId: 'web-v' + o.tax_no, title: o.corp_title, taxOffice: o.tax_office, taxNo: o.tax_no, email: o.email || '', phone: o.tel, address: o.corp_addr }
@@ -725,16 +726,6 @@ const bhState = () => {
   const f = bhFirm(); const c = st => db.prepare('SELECT COUNT(*) c FROM orders WHERE bh_status=?').get(st).c;
   return { configured: !!f, masked: f ? f.slice(0, 4) + '••••••••' + f.slice(-4) : '', auto: getSet('bh_auto', true) !== false, kdvDefault: getSet('kdv_default', 1), depo: getSet('bh_depo', {}) || {}, sent: c('gonderildi'), pending: c('bekliyor'), failed: c('hata') + c('belirsiz') };
 };
-/* GEÇİCİ: BizimHesap'ın belgelenmemiş okuma uçlarını yoklar (yalnızca GET) */
-app.get('/api/admin/bizimhesap/yokla', async (req, res) => {
-  const out = {}; const firm = bhFirm();
-  for (const p of ['/cashes', '/cashboxes', '/cash', '/kasalar', '/kasa', '/safes', '/banks', '/bankaccounts', '/accounts', '/paymenttypes', '/payments', '/financialaccounts', '/collections', '/customers'])
-    for (const k of [false, true]) {
-      try { const r = await fetch(BH_API + p, { headers: { token: firm, ...(k ? { Key: BH_KEY } : {}), Accept: 'application/json' }, signal: AbortSignal.timeout(15000) }); out[p + (k ? '+key' : '')] = r.status + ' ' + (await r.text()).slice(0, 300); }
-      catch (e) { out[p] = 'hata ' + e.message; }
-    }
-  res.json(out);
-});
 app.get('/api/admin/seller', (req, res) => res.json({ kep: SZ.SELLER.kep, oda: SZ.SELLER.oda }));
 app.put('/api/admin/seller', (req, res) => {
   const kep = clean((req.body || {}).kep, 120).toLowerCase(), oda = clean((req.body || {}).oda, 120);
@@ -758,6 +749,14 @@ app.get('/api/admin/bizimhesap/test', async (req, res) => {
 });
 app.get('/api/admin/bizimhesap/depolar', async (req, res) => {
   try { res.json(await bhWarehouses()); } catch (e) { res.status(502).json({ error: e.message }); }
+});
+/* Tahsilat kasaları: BizimHesap'ın API'si kasa seçimine izin vermiyor; kasa adı belgenin açıklamasına yazılır, faturalaştırırken bu kasa seçilir */
+const KASA_DEF = { nakit: 'Nakit Kasa', kart: 'Posta Tahsilatı' };
+const bhKasa = () => ({ ...KASA_DEF, ...(getSet('bh_kasa', {}) || {}) });
+app.get('/api/admin/bizimhesap/kasa', (req, res) => res.json(bhKasa()));
+app.put('/api/admin/bizimhesap/kasa', (req, res) => {
+  const k = { nakit: clean((req.body || {}).nakit, 60), kart: clean((req.body || {}).kart, 60) };
+  putSet('bh_kasa', k); res.json(bhKasa());
 });
 app.put('/api/admin/bizimhesap/depo', async (req, res) => {
   const id = clean((req.body || {}).id, 64);
