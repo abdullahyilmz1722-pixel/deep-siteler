@@ -572,7 +572,7 @@ app.delete('/api/admin/products/:id', (req, res) => {
 /* ---------- Yönetim: müşteriler (siparişlerden derlenir) ---------- */
 const custKey = o => o.corp && o.tax_no ? 'v' + o.tax_no : 't' + o.tel;
 function customers(q) {
-  const map = new Map();
+  const map = new Map(), pNames = new Map(db.prepare('SELECT id, name FROM products').all().map(p => [p.id, p.name]));
   for (const o of db.prepare('SELECT * FROM orders ORDER BY created').all()) {
     const key = custKey(o);
     const c = map.get(key) || { key, corp: 0, name: '', tel: '', email: '', mah: '', adr: '', corpTitle: '', taxOffice: '', taxNo: '', corpAddr: '', orders: 0, cancelled: 0, spent: 0, qty: 0, products: {}, first: o.created, last: o.created, lastNo: '' };
@@ -582,7 +582,7 @@ function customers(q) {
     if (o.corp) Object.assign(c, { corp: 1, corpTitle: o.corp_title, taxOffice: o.tax_office, taxNo: o.tax_no, corpAddr: o.corp_addr });
     if (o.status === 9) c.cancelled++; else {
       c.orders++; c.spent += o.total || 0;
-      for (const i of JSON.parse(o.items || '[]')) { c.qty += i.q; c.products[i.name] = (c.products[i.name] || 0) + i.q; }
+      for (const i of JSON.parse(o.items || '[]')) { c.qty += i.q; const pn = (pNames.get(i.id) || i.name); c.products[pn] = (c.products[pn] || 0) + i.q; } /* ürün adı sonradan değişse de aynı ürün tek satırda toplanır */
     }
     map.set(key, c);
   }
