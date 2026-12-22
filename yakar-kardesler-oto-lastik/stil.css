@@ -50,7 +50,7 @@ p{text-wrap:pretty}
 h1{font-size:clamp(3rem,min(8.3vw,17svh),10rem);line-height:.9;letter-spacing:-.04em}
 .acilis h1{max-width:5.6em;pointer-events:none}
 .acilis p{font-size:clamp(1.1rem,1.55vw,1.5rem);line-height:1.35;max-width:24em;margin:clamp(18px,3svh,32px) 0;font-weight:520;pointer-events:none}
-.bul{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:calc(var(--ust) + 20px) var(--kenar) 40px}
+.bul{scroll-margin-top:calc(var(--ust)*-1);min-height:100vh;min-height:100svh;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:calc(var(--ust) + 20px) var(--kenar) 40px}
 .bul-ic{grid-column:2;max-width:700px;display:grid;gap:clamp(11px,1.9svh,22px);opacity:var(--o,1)}
 .sabit .bul-ic{opacity:1}
 .bul h2{font-size:clamp(2rem,min(3.4vw,6.4svh),3.5rem)}
@@ -64,7 +64,7 @@ h1{font-size:clamp(3rem,min(8.3vw,17svh),10rem);line-height:.9;letter-spacing:-.
 .secim span{display:flex;align-items:center;justify-content:center;min-height:46px;padding:4px 10px;font-weight:640;font-size:.98rem;line-height:1.1;text-align:center;transition:background-color .18s,color .18s}
 .secim input:checked+span{background:#000;color:#fff}
 .secim input:focus-visible+span{outline:3px solid #fff;outline-offset:-6px}
-.ebat{display:grid;grid-template-columns:1.36fr auto 1fr auto 1.08fr;align-items:center;gap:0 6px}
+.ebat{display:grid;grid-template-columns:minmax(0,1.36fr) auto minmax(0,1fr) auto minmax(0,1.08fr);align-items:center;gap:0 6px}
 .ebat>i{font:900 clamp(2.2rem,4.6vw,4.6rem)/1 Archivo;font-stretch:125%;font-style:normal;padding-top:20px}
 .hane{display:grid;justify-items:center;grid-template-rows:auto 34px auto 34px}
 .hane label{font-weight:640;font-size:.95rem}
@@ -238,7 +238,7 @@ input[type=range]{width:100%;accent-color:#000;height:34px}
   .bul h2{font-size:clamp(1.55rem,7.2vw,2.4rem)}.bul-not{margin-top:-4px}
   .bul-ic>*{order:3}.bul-ic>h2{order:0}.bul-ic>.ebat{order:1}.bul-ic>.bul-not{order:2}
   .hane{grid-template-rows:auto 44px auto 44px}.ok{height:44px}
-  .ebat{gap:0 3px}.ebat select{font-size:clamp(1.9rem,10.4vw,3.6rem)}.ebat>i{font-size:clamp(1.7rem,8.6vw,3rem)}
+  .ebat{gap:0 3px}.ebat select{font-size:clamp(1.7rem,9.8vw,3.6rem)}.ebat>i{font-size:clamp(1.4rem,7.6vw,3rem)}
   .ikili{grid-template-columns:1fr}
   .stok{grid-auto-columns:min(80vw,340px);gap:14px;scroll-snap-type:x mandatory}
   .fiyat-resim img{height:62vw}
@@ -259,3 +259,5 @@ input[type=range]{width:100%;accent-color:#000;height:34px}
 }
 @media(max-width:430px){.iki{grid-template-columns:1fr}.dugmeler .dug{flex:1 1 auto}.cubuk>*{font-size:.92rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{transition:none!important;animation:none!important}@view-transition{navigation:none}.iz{clip-path:none}}
+@media(min-width:821px) and (max-height:800px){.bul-ic{gap:10px}.bul-not{display:none}.bul h2{font-size:clamp(1.7rem,5.2svh,2.4rem)}.bul{padding-top:calc(var(--ust) + 8px);padding-bottom:14px}.ebat select{font-size:clamp(2rem,7.6svh,3.6rem)}.hane{grid-template-rows:auto 28px auto 28px}.ok{height:28px}.secim span{min-height:42px}.gonder .dug,.gonder .adet{min-height:50px}.adet button{height:46px}.mesaj{font-size:.93rem}}
+@media(min-width:821px) and (max-height:480px){h1{font-size:14.500svh}.acilis p{margin:10px 0 12px;font-size:1rem}.acilis .dug{min-height:44px}.bul{align-items:start}}
