@@ -51,7 +51,7 @@ h1{font-size:clamp(3rem,min(8.3vw,17svh),10rem);line-height:.9;letter-spacing:-.
 .acilis h1{max-width:5.6em;pointer-events:none}
 .acilis p{font-size:clamp(1.1rem,1.55vw,1.5rem);line-height:1.35;max-width:24em;margin:clamp(18px,3svh,32px) 0;font-weight:520;pointer-events:none}
 .bul{scroll-margin-top:calc(var(--ust)*-1);min-height:100vh;min-height:100svh;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:calc(var(--ust) + 20px) var(--kenar) 40px}
-.bul-ic{grid-column:2;max-width:700px;display:grid;gap:clamp(11px,1.9svh,22px);opacity:var(--o,1)}
+.bul-ic{grid-column:2;max-width:700px;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(11px,1.9svh,22px);opacity:var(--o,1)}
 .sabit .bul-ic{opacity:1}
 .bul h2{font-size:clamp(2rem,min(3.4vw,6.4svh),3.5rem)}
 .bul-not{font-weight:520;margin-top:-6px}
@@ -73,7 +73,7 @@ h1{font-size:clamp(3rem,min(8.3vw,17svh),10rem);line-height:.9;letter-spacing:-.
 .ok svg{width:26px;fill:none;stroke:#000;stroke-width:3.4;transition:transform .15s}
 .ok:hover:not(:disabled) svg{transform:scale(1.25)}.ok:disabled,.adet button:disabled{opacity:.25;cursor:default}
 .ikili{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.gonder{display:flex;gap:12px}.gonder .dug{flex:1}
+.gonder{display:flex;gap:12px}.gonder .dug{flex:1;min-width:0;padding-inline:14px}
 .adet{display:flex;align-items:center;border:2px solid #000;border-radius:5px;min-height:56px;width:max-content;background:var(--kutu,transparent)}
 .adet button{width:48px;height:52px;border:0;background:none;font-size:1.6rem;font-weight:500;line-height:1;cursor:pointer}
 .adet output{min-width:1.7em;text-align:center;font-weight:850;font-stretch:115%;font-size:1.3rem;font-variant-numeric:tabular-nums}
@@ -144,7 +144,7 @@ h1{font-size:clamp(3rem,min(8.3vw,17svh),10rem);line-height:.9;letter-spacing:-.
 /* adres */
 .adres{background:var(--asfalt);color:#fff;padding-bottom:clamp(56px,7vw,110px)}
 .adres-ic{display:grid;grid-template-columns:auto 1fr;gap:clamp(28px,5vw,88px);align-items:center;padding-top:clamp(44px,6vw,90px)}
-.levha{background:var(--sari);color:#000;border-radius:16px;padding:26px 34px 28px;box-shadow:inset 0 0 0 5px var(--sari),inset 0 0 0 9px #000;min-width:300px}
+.levha{background:var(--sari);color:#000;border-radius:16px;padding:26px 34px 28px;box-shadow:inset 0 0 0 5px var(--sari),inset 0 0 0 9px #000;min-width:min(300px,100%)}
 .levha-1{font-size:1.7rem}.levha-2{font-size:clamp(6rem,11vw,10rem);line-height:.86;margin:8px 0 10px -6px}.levha-3{font-size:1.2rem;font-weight:700;font-stretch:112%;letter-spacing:0}
 .adres-yazi p{margin:18px 0 26px;font-size:1.15rem;max-width:26em}
 .harita{grid-column:1/-1;height:clamp(150px,26vw,420px);background:#3a3d42;display:grid;place-items:center}
@@ -257,6 +257,7 @@ input[type=range]{width:100%;accent-color:#000;height:34px}
   .cubuk :focus-visible{outline-offset:-5px;outline-color:var(--sari)}
   .alt{padding-bottom:calc(92px + env(safe-area-inset-bottom))}.panel .alt{padding-bottom:52px}
 }
+@media(max-width:360px){.gonder{flex-wrap:wrap}.gonder .dug{flex:1 1 100%}.cubuk svg{width:17px;height:17px}.cubuk>*{font-size:.82rem!important;gap:5px;padding:0 2px}.secim span{padding:4px 6px;font-size:.92rem}.levha{padding:22px}.levha-1{font-size:1.4rem}.levha-2{font-size:5rem}}
 @media(max-width:430px){.iki{grid-template-columns:1fr}.dugmeler .dug{flex:1 1 auto}.cubuk>*{font-size:.92rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after{transition:none!important;animation:none!important}@view-transition{navigation:none}.iz{clip-path:none}}
 @media(min-width:821px) and (max-height:800px){.bul-ic{gap:10px}.bul-not{display:none}.bul h2{font-size:clamp(1.7rem,5.2svh,2.4rem)}.bul{padding-top:calc(var(--ust) + 8px);padding-bottom:14px}.ebat select{font-size:clamp(2rem,7.6svh,3.6rem)}.hane{grid-template-rows:auto 28px auto 28px}.ok{height:28px}.secim span{min-height:42px}.gonder .dug,.gonder .adet{min-height:50px}.adet button{height:46px}.mesaj{font-size:.93rem}}
