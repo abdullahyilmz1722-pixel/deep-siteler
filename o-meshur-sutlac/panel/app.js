@@ -64,9 +64,9 @@ document.addEventListener('click', e => { if (e.target.closest('[data-logout]'))
 
 /* ---------- Menü ---------- */
 const VIEWS = [['ozet', 'Özet', 'home'], ['siparisler', 'Siparişler', 'bag'], ['urunler', 'Ürünler', 'box'], ['musteriler', 'Müşteriler', 'users'], ['ayarlar', 'Ayarlar', 'gear']];
-let openCount = 0;
+let openCount = 0, bhNewCount = 0;
 function renderNav() {
-  const b = k => k === 'siparisler' && openCount ? `<i>${openCount}</i>` : '';
+  const b = k => k === 'siparisler' && openCount ? `<i>${openCount}</i>` : k === 'urunler' && bhNewCount ? `<i>${bhNewCount}</i>` : '';
   $('#nav').innerHTML = VIEWS.map(([k, t, i]) => `<button type="button" data-v="${k}" class="${k === view ? 'on' : ''}">${ico(i)}${t}${b(k)}</button>`).join('');
   $('#bnav').innerHTML = VIEWS.map(([k, t, i]) => `<button type="button" data-v="${k}" class="${k === view ? 'on' : ''}">${ico(i)}${t}${b(k)}</button>`).join('');
   $('#mTitle').textContent = (VIEWS.find(v => v[0] === view) || VIEWS[0])[1];
@@ -271,6 +271,7 @@ function liveOpen(ticket) {
   es.addEventListener('order', e => { const d = JSON.parse(e.data); newOrder(d); });
   es.addEventListener('status', () => { refreshCount(true); if (view === 'siparisler') loadOrders(); });
   es.addEventListener('bh', () => { if (view === 'siparisler') loadOrders(); });
+  es.addEventListener('bhnew', e => { const d = JSON.parse(e.data); toast(d.n > 1 ? `BizimHesap'ta ${d.n} yeni ürün var. Ürünler bölümünden siteye ekleyebilirsiniz.` : `BizimHesap'ta yeni ürün: ${d.title}. Ürünler bölümünden siteye ekleyebilirsiniz.`); refreshCount(true); if (view === 'urunler') urunler(); });
   es.onerror = () => { es.close(); clearTimeout(esRetry); esRetry = setTimeout(live, 5000); };
 }
 function newOrder(d) {
@@ -312,30 +313,44 @@ async function refreshCount(silent) {
       if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('Yeni sipariş', { body: `${n} yeni sipariş geldi`, icon: '/panel/icon-192.png', tag: 'siparis' })).catch(() => {});
       if (view === 'siparisler') loadOrders();
     }
-    lastNew = s.orders.newCount; renderNav(); autoPrint();
+    lastNew = s.orders.newCount;
+    if (BH.configured) { try { bhNewCount = (await api('/api/admin/bizimhesap/yeni')).yeni.length; } catch (e) {} }
+    renderNav(); autoPrint();
   } catch (e) {}
 }
 
 /* ---------- Ürünler ---------- */
 let prods = [];
-let STOK = null;
-async function loadStok() { STOK = null; if (!BH.configured || !BH.depo || !BH.depo.id) return; try { STOK = (await api('/api/admin/bizimhesap/stok')).stok; } catch (e) {} }
+let BHN = { yeni: [], diger: [] };
+/* BizimHesap adını okunur hale getirir: "MENEKŞE 200 GR ÇÖMLEK YOĞURT" → "Menekşe 200 g Çömlek Yoğurt" */
+const niceName = t => String(t || '').replace(/^[^0-9A-Za-zÇĞİÖŞÜçğıöşü]+/, '').replace(/[*]+/g, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr').split(' ').map(w => /^(gr|g)$/.test(w) ? 'g' : /^(kg|ml|lt|l)$/.test(w) ? w : w ? w[0].toLocaleUpperCase('tr') + w.slice(1) : w).join(' ');
+const bhCard = (x, isNew) => `<article class="pc bhn"><div class="in"><b>${esc(x.title)}</b><span class="m" style="color:var(--muted);font-size:13px">${x.code ? `Kod: ${esc(x.code)} · ` : ''}${esc(x.unit || '')}${x.price != null ? ` · BizimHesap fiyatı: ${tl(x.price)}` : ''}</span><div class="row"><button class="btn sm gold" type="button" data-bha="${esc(x.id)}">Siteye ekle</button>${isNew ? `<button class="btn sm" type="button" data-bhg="${esc(x.id)}">Gösterme</button>` : ''}</div></div></article>`;
+function renderBhNew() {
+  const el = $('#bhNew'); if (!el) return;
+  const { yeni, diger } = BHN;
+  el.innerHTML = (yeni.length ? `<div class="panel" style="margin-bottom:14px;border-color:var(--gold)"><h2 style="margin:0 0 4px">BizimHesap'tan yeni ürünler <span class="badge n">${yeni.length}</span></h2><p class="sub" style="margin:0 0 12px">BizimHesap'a eklenen ürünler buraya kendiliğinden gelir. "Siteye ekle"ye basıp fiyat, görsel ve etiket bilgisini girin; kaydedince sitede satışa çıkar.</p><div class="pgrid">${yeni.map(x => bhCard(x, true)).join('')}</div></div>` : '')
+    + (diger.length ? `<details class="panel" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:700">BizimHesap'taki diğer ürünler (${diger.length}) <span class="hint">sitede satılmıyor</span></summary><div class="pgrid" style="margin-top:12px">${diger.map(x => bhCard(x, false)).join('')}</div></details>` : '');
+}
 async function urunler() {
-  main().innerHTML = `<div class="top"><div><h1>Ürünler</h1><p class="sub">Değişiklikler sitede hemen görünür.</p></div><div class="acts"><button class="btn gold" type="button" id="pNew">${ico('plus')}Yeni ürün</button></div></div><div class="pgrid" id="pgrid"><div class="empty"><span class="spin"></span></div></div>`;
+  main().innerHTML = `<div class="top"><div><h1>Ürünler</h1><p class="sub">Değişiklikler sitede hemen görünür.</p></div><div class="acts"><button class="btn gold" type="button" id="pNew">${ico('plus')}Yeni ürün</button></div></div><div id="bhNew"></div><div class="pgrid" id="pgrid"><div class="empty"><span class="spin"></span></div></div>`;
   $('#pNew').onclick = () => editProduct(null);
-  try { [prods] = await Promise.all([api('/api/admin/products'), (BH.configured ? Promise.resolve() : loadBH()).then(loadStok)]); } catch (e) { $('#pgrid').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  try { [prods] = await Promise.all([api('/api/admin/products'), BH.configured ? Promise.resolve() : loadBH()]); } catch (e) { $('#pgrid').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   if (view !== 'urunler') return;
-  $('#pgrid').innerHTML = prods.map(p => `<article class="pc"><div class="ph">${p.img ? `<img src="${esc(p.img.startsWith('/') ? p.img : '/' + p.img)}" alt="" loading="lazy">` : ''}<div class="tags">${p.star ? '<span class="badge n">Sütlaç bölümü</span>' : ''}${p.off ? '<span class="badge x">Tükendi</span>' : ''}</div></div><div class="in"><b>${nb(p.name)}</b><span class="m" style="color:var(--muted);font-size:13px">${p.code ? `Kod: ${esc(p.code)} · ` : ''}${esc(p.cat)} · KDV %${String(p.kdv).replace('.', ',')}${BH.configured ? (p.bhId ? ' · <span style="color:var(--ok)">BizimHesap eşleşti</span>' : ' · BizimHesap eşleşmedi') : ''}${p.bhId && STOK ? ` · <b style="color:${(STOK[p.bhId] || 0) > 0 ? 'var(--ink)' : 'var(--warn)'}">${esc(BH.depo.title)} stok: ${num(STOK[p.bhId] || 0)}${p.bhId in STOK ? '' : ' (bu depoda kaydı yok)'}</b> <span class="hint">(bilgi amaçlı, satışı engellemez)</span>` : ''}${p.off ? '<br><b style="color:var(--warn)">Siz satışa açana kadar sitede satışa kapalı</b>' : ''}</span><span class="pr">${p.price != null ? tl(p.price) : 'Fiyat yok'}${p.oldPrice ? ` <s style="color:var(--muted);font-weight:600;font-size:14px">${tl(p.oldPrice)}</s> <span class="badge x">%${Math.round((1 - p.price / p.oldPrice) * 100)}</span>` : ''}</span><div class="row"><button class="btn sm" type="button" data-pe="${esc(p.id)}">Düzenle</button><button class="btn sm ${p.off ? 'go' : 'danger'}" type="button" data-po="${esc(p.id)}">${p.off ? 'Satışa aç' : 'Tükendi yap'}</button></div></div></article>`).join('') || '<div class="empty">Ürün yok.</div>';
+  if (BH.configured) api('/api/admin/bizimhesap/yeni?tara=1').then(r => { BHN = r; bhNewCount = r.yeni.length; renderNav(); if (view === 'urunler') renderBhNew(); }).catch(() => {});
+  $('#pgrid').innerHTML = prods.map(p => `<article class="pc"><div class="ph">${p.img ? `<img src="${esc(p.img.startsWith('/') ? p.img : '/' + p.img)}" alt="" loading="lazy">` : ''}<div class="tags">${p.star ? '<span class="badge n">Sütlaç bölümü</span>' : ''}${p.off ? '<span class="badge x">Tükendi</span>' : ''}</div></div><div class="in"><b>${nb(p.name)}</b><span class="m" style="color:var(--muted);font-size:13px">${p.code ? `Kod: ${esc(p.code)} · ` : ''}${esc(p.cat)} · KDV %${String(p.kdv).replace('.', ',')}${BH.configured ? (p.bhId ? ' · <span style="color:var(--ok)">BizimHesap eşleşti</span>' : ' · BizimHesap eşleşmedi') : ''}${p.off ? '<br><b style="color:var(--warn)">Siz satışa açana kadar sitede satışa kapalı</b>' : ''}</span><span class="pr">${p.price != null ? tl(p.price) : 'Fiyat yok'}${p.oldPrice ? ` <s style="color:var(--muted);font-weight:600;font-size:14px">${tl(p.oldPrice)}</s> <span class="badge x">%${Math.round((1 - p.price / p.oldPrice) * 100)}</span>` : ''}</span><div class="row"><button class="btn sm" type="button" data-pe="${esc(p.id)}">Düzenle</button><button class="btn sm ${p.off ? 'go' : 'danger'}" type="button" data-po="${esc(p.id)}">${p.off ? 'Satışa aç' : 'Tükendi yap'}</button></div></div></article>`).join('') || '<div class="empty">Ürün yok.</div>';
 }
 const fd = p => { const f = new FormData(); Object.entries(p).forEach(([k, v]) => f.append(k, v === true ? '1' : v === false ? '0' : v ?? '')); return f; };
 document.addEventListener('click', async e => {
   const ed = e.target.closest('[data-pe]'); if (ed) { editProduct(prods.find(p => p.id === ed.dataset.pe)); return; }
+  const ba = e.target.closest('[data-bha]'); if (ba) { const x = BHN.yeni.concat(BHN.diger).find(y => y.id === ba.dataset.bha); if (x) editProduct(null, { name: niceName(x.title), code: x.code, bhId: x.id, bhPrice: x.price }); return; }
+  const bg = e.target.closest('[data-bhg]'); if (bg) { bg.disabled = true; try { BHN = await api('/api/admin/bizimhesap/yeni/' + encodeURIComponent(bg.dataset.bhg) + '/gizle', { method: 'POST' }); bhNewCount = BHN.yeni.length; renderNav(); renderBhNew(); toast('Ürün "BizimHesap\'taki diğer ürünler" listesine taşındı'); } catch (x) { toast(x.message); bg.disabled = false; } return; }
   const off = e.target.closest('[data-po]'); if (off) {
     const p = prods.find(x => x.id === off.dataset.po); off.disabled = true;
     try { await api('/api/admin/products/' + encodeURIComponent(p.id), { method: 'PUT', body: fd({ cat: p.cat, name: p.name, unit: p.unit, desc: p.desc, price: p.price ?? '', oldPrice: p.oldPrice ?? '', star: p.star, off: !p.off, sort: p.sort }) }); toast(p.off ? 'Ürün satışa açıldı' : 'Ürün tükendi: siz satışa açana kadar kapalı kalır'); urunler(); } catch (x) { toast(x.message); off.disabled = false; }
   }
 });
-function editProduct(p) {
+function editProduct(p, pre) {
+  pre = !p && pre ? pre : null;
   const cats = [...new Set(['Sütlaç', 'Peynir', 'Yoğurt', 'Tereyağı'].concat(prods.map(x => x.cat)))];
   const curCat = p ? p.cat : '';
   const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
@@ -343,20 +358,20 @@ function editProduct(p) {
    <h2>${p ? 'Ürünü düzenle' : 'Yeni ürün'}</h2>
    <div class="imgpick"><div class="pv" id="pv" style="${p && p.img ? `background-image:url('${esc(p.img.startsWith('/') ? p.img : '/' + p.img)}')` : ''}"></div>
     <div><span class="lbl">Ürün görseli</span><p style="color:var(--muted);font-size:13px;margin:4px 0 10px">JPG, PNG veya WEBP, en fazla 10 MB. 4:3 oranında kırpılır.</p><label class="btn line sm" style="cursor:pointer;position:relative;overflow:hidden">Görsel seç<input type="file" id="pImg" accept="image/jpeg,image/png,image/webp" style="position:absolute;width:1px;height:1px;opacity:0"></label> <span id="pFn" style="font-size:13px;color:var(--muted)">${p && p.img ? 'Mevcut görsel kullanılıyor' : 'Görsel seçilmedi'}</span></div></div>
-   <div class="field"><label for="pName">Ürün adı</label><input type="text" id="pName" value="${esc(p ? p.name : '')}" placeholder="Örn. Menekşe Taze Kaşar 400 g"></div>
+   <div class="field"><label for="pName">Ürün adı</label><input type="text" id="pName" value="${esc(p ? p.name : pre ? pre.name : '')}" placeholder="Örn. Menekşe Taze Kaşar 400 g"></div>
    <div class="two"><div class="field"><label for="pCat">Ürün kategorisi</label><select id="pCat">${p ? '' : '<option value="" selected disabled>Kategori seçin</option>'}${cats.map(c => `<option value="${esc(c)}" ${c === curCat ? 'selected' : ''}>${esc(c)}${c === 'Sütlaç' ? ' (Sütlaçlarımız bölümünde)' : ''}</option>`).join('')}<option value="__yeni">+ Yeni kategori belirle</option></select>
     <input type="text" id="pCatNew" placeholder="Yeni kategori adı, örn. Bal" hidden style="margin-top:8px"></div>
-   <div class="field"><label for="pPrice">Normal fiyat (₺, KDV dahil)</label><input type="number" id="pPrice" min="0" step="0.5" inputmode="decimal" value="${p ? (p.oldPrice ?? p.price ?? '') : ''}"></div></div>
+   <div class="field"><label for="pPrice">Normal fiyat (₺, KDV dahil)</label><input type="number" id="pPrice" min="0" step="0.5" inputmode="decimal" value="${p ? (p.oldPrice ?? p.price ?? '') : ''}">${pre && pre.bhPrice != null ? `<small class="hint">BizimHesap'taki fiyat: ${tl(pre.bhPrice)}. Sitede satılacak fiyatı yazın.</small>` : ''}</div></div>
    <div class="disc-box">
     <div class="two"><div class="field"><label for="pPct">İndirim (%)</label><input type="number" id="pPct" min="0" max="90" step="1" inputmode="decimal" value="${p && p.oldPrice && p.price ? Math.round((1 - p.price / p.oldPrice) * 1000) / 10 : ''}" placeholder="İndirim yoksa boş"></div>
     <div class="field"><label for="pSale">İndirimli satış fiyatı (₺)</label><input type="number" id="pSale" min="0" step="0.5" inputmode="decimal" value="${p && p.oldPrice ? p.price : ''}" placeholder="Otomatik hesaplanır"></div></div>
     <p class="disc-info" id="pInfo"></p>
     <p class="hint">Yasal kural: üstü çizili fiyat, indirimden önceki 30 günde uygulanan en düşük fiyatı geçemez. Sistem bunu kendisi denetler.</p>
    </div>
-   <div class="field"><label for="pCode">Ürün kodu (BizimHesap stok kodu)</label><input type="text" id="pCode" maxlength="40" autocomplete="off" spellcheck="false" value="${esc(p ? p.code : '')}" placeholder="Örn. 018"><small class="hint" id="pCodeHint" style="color:var(--warn)"></small></div>
+   <div class="field"><label for="pCode">Ürün kodu (BizimHesap stok kodu)</label><input type="text" id="pCode" maxlength="40" autocomplete="off" spellcheck="false" value="${esc(p ? p.code : pre ? pre.code : '')}" placeholder="Örn. 018"><small class="hint" id="pCodeHint" style="color:var(--warn)"></small></div>
    <div class="two"><div class="field"><label for="pKdv">KDV oranı (%)</label><input type="number" id="pKdv" min="0" max="100" step="1" inputmode="decimal" value="${p ? p.kdv : (BH.kdvDefault ?? 1)}"></div>
     ${BH.configured ? `<div class="field"><label for="pBh">BizimHesap'taki ürün</label><select id="pBh"><option value="">Yükleniyor…</option></select></div>` : '<div></div>'}</div>
-   <details class="foodbox" ${p && (p.icindekiler || p.alerjen) ? 'open' : ''}><summary>Gıda bilgileri (ürün sayfasında görünür)</summary>
+   <details class="foodbox" ${(p && (p.icindekiler || p.alerjen)) || pre ? 'open' : ''}><summary>Gıda bilgileri (ürün sayfasında görünür)</summary>
     <div class="field"><label for="pIc">İçindekiler</label><textarea id="pIc" rows="2" placeholder="Etiketteki gibi, örn. inek sütü, pirinç, şeker">${esc(p ? p.icindekiler : '')}</textarea></div>
     <div class="field"><label for="pAl">Alerjen uyarısı</label><input type="text" id="pAl" value="${esc(p ? p.alerjen : '')}" placeholder="Örn. Süt ve süt ürünleri içerir"></div>
     <div class="two"><div class="field"><label for="pSk">Saklama koşulları</label><input type="text" id="pSk" value="${esc(p ? p.saklama : '')}" placeholder="Örn. +2 / +4 °C'de saklayınız"></div>
@@ -386,13 +401,13 @@ function editProduct(p) {
   if (BH.configured) (async () => {
     const sel = $('#pBh', m); let list = [];
     try { list = await api('/api/admin/bizimhesap/products'); } catch (x) { sel.innerHTML = `<option value="${esc(p ? p.bhId : '')}" data-n="${esc(p ? p.bhName : '')}" data-b="${esc(p ? p.bhBarcode : '')}">${p && p.bhId ? esc(p.bhName || 'Eşleşmiş ürün') : 'Eşleştirme yok'} (liste alınamadı)</option>`; return; }
-    const cur = p ? p.bhId : '';
+    const cur = p ? p.bhId : pre ? pre.bhId : '';
     sel.innerHTML = `<option value="" data-n="" data-b="" data-c="">Eşleştirme yok (BizimHesap'ta yeni kart açılır)</option>` + list.filter(x => x.active || x.id === cur).map(x => `<option value="${esc(x.id)}" data-n="${esc(x.title)}" data-b="${esc(x.barcode)}" data-c="${esc(x.code)}" ${x.id === cur ? 'selected' : ''}>${esc(x.title)}${x.variant ? ' - ' + esc(x.variant) : ''}${x.code ? ' · Kod ' + esc(x.code) : ''}</option>`).join('');
     const codes = new Set(list.map(x => x.code).filter(Boolean)), hint = $('#pCodeHint', m);
     const chk = () => { const c = $('#pCode', m).value.trim(), o = sel.selectedOptions[0]; hint.textContent = !c ? 'Boş bırakırsanız BizimHesap\'ta yeni ürün kartı açılabilir.' : o && o.value && o.dataset.c && c !== o.dataset.c ? `Bu ürünün BizimHesap stok kodu ${o.dataset.c}. Farklı kod yazarsanız siparişte yeni kart açılır.` : codes.has(c) ? '' : 'Bu kod BizimHesap\'ta yok. Siparişte bu kodla yeni ürün kartı açılır.'; };
     sel.onchange = () => { const o = sel.selectedOptions[0]; if (o && o.dataset.c) $('#pCode', m).value = o.dataset.c; chk(); };
     $('#pCode', m).oninput = chk; chk();
-    if (cur && !list.some(x => x.id === cur)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(cur)}" data-n="${esc(p.bhName)}" data-b="${esc(p.bhBarcode)}" selected>${esc(p.bhName || 'Eşleşmiş ürün')}</option>`);
+    if (cur && !list.some(x => x.id === cur)) sel.insertAdjacentHTML('beforeend', `<option value="${esc(cur)}" data-n="${esc(p ? p.bhName : '')}" data-b="${esc(p ? p.bhBarcode : '')}" selected>${esc((p && p.bhName) || 'Eşleşmiş ürün')}</option>`);
   })();
   $('#pCat', m).onchange = e => { const n = e.target.value === '__yeni'; $('#pCatNew', m).hidden = !n; if (n) $('#pCatNew', m).focus(); };
   $('#pImg', m).onchange = e => { const f = e.target.files[0]; if (f) { $('#pv', m).style.backgroundImage = `url('${URL.createObjectURL(f)}')`; $('#pFn', m).textContent = f.name; } };
@@ -487,7 +502,7 @@ async function ayarlar() {
     <div class="setrow"><div><b>Siparişleri otomatik gönder</b><p>Açıkken her yeni sipariş BizimHesap'a satış faturası taslağı olarak düşer. Faturaya siz dönüştürürsünüz.</p></div><label class="switch"><input type="checkbox" id="bhA" ${BH.auto ? 'checked' : ''} ${BH.configured ? '' : 'disabled'} aria-label="Siparişleri otomatik gönder"><span style="--on:var(--ok)"></span></label></div>
     ${BH.configured ? `<div class="setrow" style="flex-wrap:wrap"><div style="flex:1 1 220px"><b>Stoktan düşülecek depo</b><p>Siparişlerde bu depo gönderilir ve açıklamaya yazılır, ürün kartlarında bu deponun stoğu görünür.</p></div><select id="bhD" aria-label="Depo" style="flex:1 1 200px"><option value="">Yükleniyor…</option></select></div>` : ''}
     ${BH.configured ? `<div class="setrow" style="flex-wrap:wrap"><div style="flex:1 1 220px"><b>Tahsilat kasaları</b><p>BizimHesap'taki kasa adlarını yazın. Sipariş açıklamasına eklenir; faturalaştırırken tahsilatı bu kasaya girersiniz.</p></div><form id="ksF" novalidate style="display:grid;gap:8px;flex:1 1 220px"><label class="hint" for="ksN">Nakit ödemeler</label><input type="text" id="ksN" autocomplete="off"><label class="hint" for="ksK">Kredi kartı ödemeleri</label><input type="text" id="ksK" autocomplete="off"><button class="btn sm" type="submit">Kaydet</button></form></div>` : ''}
-    ${BH.configured ? `<div class="setrow"><div><b>Ürünleri eşleştir</b><p>Sitedeki ürünleri BizimHesap'taki aynı ürünlere bağlar, stok kartı çoğalmaz. Eşleşmeyenleri Ürünler bölümünden tek tek seçebilirsiniz.</p></div><button class="btn sm" type="button" id="bhE">Eşleştir</button></div>` : ''}
+    ${BH.configured ? `<div class="setrow"><div><b>Ürünleri eşleştir</b><p>Sitedeki ürünleri BizimHesap'taki aynı ürünlere bağlar, stok kartı çoğalmaz. Sistem bunu her 10 dakikada bir kendisi de yapar; BizimHesap'a eklenen yeni ürünler Ürünler bölümünde "Yeni" olarak görünür.</p></div><button class="btn sm" type="button" id="bhE">Eşleştir</button></div>` : ''}
     <div class="setrow"><div style="flex:1"><b>Tüm ürünlerin KDV oranı</b><p>Kanun değişirse buradan hepsini birden güncelleyin. Tek ürün için Ürünler bölümünü kullanın.</p></div><div style="display:flex;gap:8px;align-items:center"><input type="number" id="kdvAll" min="0" max="100" step="1" value="${BH.kdvDefault ?? 1}" style="width:76px" aria-label="KDV oranı"><button class="btn sm line" type="button" id="kdvB">Uygula</button></div></div>
     <form id="bhF" novalidate style="padding-top:14px"><div class="field"><label for="bhK">${BH.configured ? 'API anahtarını değiştir' : 'BizimHesap API anahtarı'}</label><input type="text" id="bhK" autocomplete="off" spellcheck="false" placeholder="BizimHesap'tan aldığınız anahtar"></div><p class="err" id="bhErr"></p><button class="btn" type="submit">Kaydet</button></form>
    </div>

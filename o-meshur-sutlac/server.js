@@ -872,27 +872,76 @@ app.get('/api/admin/bizimhesap/products', async (req, res) => {
   try { res.json((await bhProducts()).sort((a, b) => a.title.localeCompare(b.title, 'tr'))); }
   catch (e) { res.status(502).json({ error: e.message }); }
 });
-/* İsimden otomatik eşleştirme: gramaj ve kelimeler tutarsa bağlar, emin olmadıklarını boş bırakır */
-app.post('/api/admin/bizimhesap/eslestir', async (req, res) => {
-  let list; try { list = (await bhProducts()).filter(p => p.active); } catch (e) { return res.status(502).json({ error: e.message }); }
+/* Otomatik eşleştirme: önce aynı stok kodu (BizimHesap'ta tek ürüne aitse), sonra isimden (gramaj ve kelimeler tutarsa).
+   Emin olmadıklarını boş bırakır. */
+function bhAutoMatch(list) {
   const mine = db.prepare("SELECT * FROM products WHERE active=1 AND (bh_id IS NULL OR bh_id='')").all();
+  const taken = new Set(db.prepare("SELECT bh_id FROM products WHERE active=1 AND bh_id<>''").all().map(r => r.bh_id));
+  const byCode = new Map(); for (const q of list) if (q.code) byCode.set(q.code, byCode.has(q.code) ? null : q);
+  const link = (p, q) => { db.prepare("UPDATE products SET bh_id=?, bh_name=?, bh_barcode=?, bh_code=?, code=CASE WHEN code IS NULL OR code='' THEN ? ELSE code END, updated=? WHERE id=?").run(q.id, q.title, q.barcode, q.code, q.code, Date.now(), p.id); taken.add(q.id); };
   const out = [];
   for (const p of mine) {
+    const c = p.code && byCode.get(p.code);
+    if (c && !taken.has(c.id)) { link(p, c); out.push({ name: p.name, bh: c.title }); continue; }
     const a = bhNorm(p.name), nums = a.filter(t => /\d/.test(t));
     let best = null, bestS = 0, second = 0;
     for (const q of list) {
+      if (taken.has(q.id)) continue;
       const b = bhNorm(q.title + ' ' + (q.variant || ''));
       if (nums.some(n => !b.includes(n)) || b.filter(t => /\d/.test(t)).some(n => !a.includes(n))) continue;
       const shared = a.filter(t => b.includes(t)).length, s = shared / Math.max(a.length, b.length);
       if (s > bestS) { second = bestS; bestS = s; best = q; } else if (s > second) second = s;
     }
-    if (best && bestS >= 0.6 && bestS - second >= 0.15) {
-      db.prepare("UPDATE products SET bh_id=?, bh_name=?, bh_barcode=?, bh_code=?, code=CASE WHEN code IS NULL OR code='' THEN ? ELSE code END, updated=? WHERE id=?").run(best.id, best.title, best.barcode, best.code, best.code, Date.now(), p.id);
-      out.push({ name: p.name, bh: best.title });
-    }
+    if (best && bestS >= 0.6 && bestS - second >= 0.15) { link(p, best); out.push({ name: p.name, bh: best.title }); }
   }
-  await bhSyncCodes(list).catch(() => {});
-  res.json({ matched: out, unmatched: mine.length - out.length });
+  return { matched: out, unmatched: mine.length - out.length };
+}
+app.post('/api/admin/bizimhesap/eslestir', async (req, res) => {
+  let list; try { list = (await bhProducts()).filter(p => p.active); } catch (e) { return res.status(502).json({ error: e.message }); }
+  const r = bhAutoMatch(list); await bhSyncCodes(list).catch(() => {}); await bhScan(list).catch(() => {});
+  res.json(r);
+});
+
+/* BizimHesap'a eklenen yeni ürünler: her 10 dakikada bir kontrol edilir, panelde "Yeni" olarak bekler.
+   Fiyat, görsel ve etiket bilgisi girilip kaydedilince sitede satışa çıkar. Kendiliğinden satışa açılmaz,
+   çünkü BizimHesap fiyatı sitedeki satış fiyatından farklı olabilir ve gıda etiketi bilgisi gerekir. */
+db.exec("CREATE TABLE IF NOT EXISTS bh_seen (bh_id TEXT PRIMARY KEY, title TEXT, code TEXT, price REAL, unit TEXT, seen INTEGER, state TEXT DEFAULT 'yeni')");
+async function bhScan(list) {
+  if (!bhFirm()) return 0;
+  list = list || (await bhProducts()).filter(p => p.active);
+  const linked = new Set(db.prepare("SELECT bh_id FROM products WHERE active=1 AND bh_id<>''").all().map(r => r.bh_id));
+  const first = !getSet('bh_seen_init', false), now = Date.now(), fresh = [];
+  const ins = db.prepare('INSERT OR IGNORE INTO bh_seen(bh_id,title,code,price,unit,seen,state) VALUES(?,?,?,?,?,?,?)');
+  const upd = db.prepare('UPDATE bh_seen SET title=?, code=?, price=?, unit=? WHERE bh_id=?');
+  for (const q of list) {
+    const price = q.price == null ? null : Math.round(+q.price * 100) / 100;
+    if (ins.run(q.id, q.title, q.code, price, q.unit, now, first ? 'eski' : 'yeni').changes) { if (!first && !linked.has(q.id)) fresh.push(q.title); }
+    else upd.run(q.title, q.code, price, q.unit, q.id);
+  }
+  if (first) putSet('bh_seen_init', true);
+  if (fresh.length) broadcast('bhnew', { n: fresh.length, title: fresh[0] });
+  return fresh.length;
+}
+async function bhAutoSync() {
+  if (!bhFirm()) return;
+  const list = (await bhProducts()).filter(p => p.active);
+  bhAutoMatch(list); await bhSyncCodes(list); await bhScan(list);
+}
+setTimeout(() => bhAutoSync().catch(e => console.error('BizimHesap ürün taraması:', e.message)), 20e3).unref();
+setInterval(() => bhAutoSync().catch(e => console.error('BizimHesap ürün taraması:', e.message)), 600e3).unref();
+const bhList = () => {
+  const linked = new Set(db.prepare("SELECT bh_id FROM products WHERE active=1 AND bh_id<>''").all().map(r => r.bh_id));
+  const rows = db.prepare('SELECT * FROM bh_seen ORDER BY seen DESC, title').all().filter(r => !linked.has(r.bh_id))
+    .map(r => ({ id: r.bh_id, title: r.title, code: r.code || '', price: r.price, unit: r.unit || '', seen: r.seen, state: r.state }));
+  return { yeni: rows.filter(r => r.state === 'yeni'), diger: rows.filter(r => r.state !== 'yeni') };
+};
+app.get('/api/admin/bizimhesap/yeni', async (req, res) => {
+  if (req.query.tara) { try { await bhAutoSync(); } catch (e) {} }
+  res.json(bhList());
+});
+app.post('/api/admin/bizimhesap/yeni/:id/gizle', (req, res) => {
+  const r = db.prepare("UPDATE bh_seen SET state='gizli' WHERE bh_id=?").run(String(req.params.id).slice(0, 64));
+  r.changes ? res.json(bhList()) : res.status(404).json({ error: 'Ürün bulunamadı.' });
 });
 app.put('/api/admin/kdv', (req, res) => {
   const k = Math.round(+String((req.body || {}).kdv).replace(',', '.') * 100) / 100;
